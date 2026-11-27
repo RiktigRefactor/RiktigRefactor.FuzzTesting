@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Corpus;
+﻿using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
@@ -39,10 +39,10 @@ public class CuratorTests : IDisposable
         var gitHub = new FakeGitHub(this._fork);
         var riktigPy = RenamingRiktigPy();
 
-        var outcome = await new Curator(gitHub, riktigPy, TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var outcome = await new Curator(gitHub, riktigPy, TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         Assert.Equal(CurationVerdict.Passed, outcome.Verdict);
-        var entry = Assert.Single(CorpusLoader.LoadDirectory(this.CorpusDirectory)).Value;
+        var entry = Assert.Single(CorpusLoader.LoadDirectory(CorpusDirectory)).Value;
         Assert.Equal(CorpusWriter.EntryFileName("example/project"), Path.GetFileName(outcome.EntryPath));
         Assert.Equal("example/project", entry.Upstream);
         Assert.Equal("RiktigRefactor-Corpus/project", entry.Fork);
@@ -57,7 +57,7 @@ public class CuratorTests : IDisposable
     [Fact]
     public async Task TheBaseCommitReplacesTheWorkflowsAndIsTagged()
     {
-        var outcome = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var outcome = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         var baseCommit = CorpusLoader.Parse(File.ReadAllText(outcome.EntryPath!)).BaseCommit;
         Assert.Equal(baseCommit, RunGit(this._fork, "rev-parse", "refs/tags/riktig-fuzz/base").Trim());
@@ -71,7 +71,7 @@ public class CuratorTests : IDisposable
     {
         var gitHub = new FakeGitHub(this._fork);
 
-        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         var baseCommit = CorpusLoader.Parse(File.ReadAllText(outcome.EntryPath!)).BaseCommit;
         Assert.Equal(
@@ -86,7 +86,7 @@ public class CuratorTests : IDisposable
     [Fact]
     public async Task DeletesTheBranchesItPushed()
     {
-        await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("riktig-fuzz/", RunGit(this._fork, "branch", "--list"), StringComparison.Ordinal);
     }
@@ -96,11 +96,11 @@ public class CuratorTests : IDisposable
     {
         var gitHub = new FakeGitHub(this._fork) { Conclusion = (branch, _) => branch.EndsWith("baseline-2", StringComparison.Ordinal) ? "failure" : "success" };
 
-        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         Assert.Equal(CurationVerdict.Rejected, outcome.Verdict);
         Assert.Contains("runs/2", outcome.Message, StringComparison.Ordinal);
-        Assert.False(Directory.Exists(this.CorpusDirectory));
+        Assert.False(Directory.Exists(CorpusDirectory));
         Assert.Equal(string.Empty, RunGit(this._fork, "tag", "--list"));
         Assert.DoesNotContain("riktig-fuzz/", RunGit(this._fork, "branch", "--list"), StringComparison.Ordinal);
     }
@@ -110,7 +110,7 @@ public class CuratorTests : IDisposable
     {
         var gitHub = new FakeGitHub(this._fork) { Conclusion = (branch, _) => branch.EndsWith("refactored", StringComparison.Ordinal) ? "failure" : "success" };
 
-        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var outcome = await new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         Assert.Equal(CurationVerdict.RefactoredWorkflowFailed, outcome.Verdict);
         Assert.True(File.Exists(outcome.EntryPath));
@@ -120,21 +120,21 @@ public class CuratorTests : IDisposable
     public async Task RejectsAProjectWhenNoCandidateIsAccepted()
     {
         var outcome = await new Curator(new FakeGitHub(this._fork), new FakeRiktigPy { Accepts = _ => false }, TextWriter.Null)
-            .CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+            .CurateAsync(Request(), TestContext.Current.CancellationToken);
 
         Assert.Equal(CurationVerdict.Rejected, outcome.Verdict);
-        Assert.False(Directory.Exists(this.CorpusDirectory));
+        Assert.False(Directory.Exists(CorpusDirectory));
     }
 
     [Fact]
     public async Task CuratingAgainGivesTheSameEntry()
     {
-        var first = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request(), TestContext.Current.CancellationToken);
+        var first = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request(), TestContext.Current.CancellationToken);
         var firstJson = File.ReadAllText(first.EntryPath!);
-        Directory.Delete(this.CorpusDirectory, recursive: true);
+        Directory.Delete(CorpusDirectory, recursive: true);
 
         var second = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null)
-            .CurateAsync(this.Request() with { WorkDirectory = $"{this._directory.Path}/work-again" }, TestContext.Current.CancellationToken);
+            .CurateAsync(Request() with { WorkDirectory = $"{this._directory.Path}/work-again" }, TestContext.Current.CancellationToken);
 
         Assert.Equal(firstJson, File.ReadAllText(second.EntryPath!));
     }
@@ -145,7 +145,7 @@ public class CuratorTests : IDisposable
         var gitHub = new FakeGitHub(this._fork);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(this.Request() with { UpstreamCommit = this._upstreamCommit[..7] }, TestContext.Current.CancellationToken));
+            new Curator(gitHub, RenamingRiktigPy(), TextWriter.Null).CurateAsync(Request() with { UpstreamCommit = this._upstreamCommit[..7] }, TestContext.Current.CancellationToken));
         Assert.Empty(gitHub.Forked);
     }
 
@@ -179,7 +179,7 @@ public class CuratorTests : IDisposable
             Count: 3,
             MaxCandidates: 50,
             BaselineRuns: 3,
-            this.CorpusDirectory,
+            CorpusDirectory,
             $"{this._directory.Path}/work");
     }
 }

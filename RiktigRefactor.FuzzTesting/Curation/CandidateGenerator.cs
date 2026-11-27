@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using RiktigRefactor.FuzzTesting.Corpus;
 
 namespace RiktigRefactor.FuzzTesting.Curation;
@@ -53,7 +53,7 @@ public class CandidateGenerator
         var consecutiveRepeats = 0;
         while (consecutiveRepeats < maxConsecutiveRepeats)
         {
-            var candidate = this.PickRename() ?? this.PickExtraction();
+            var candidate = PickRename() ?? PickExtraction();
             if (!pickedLocations.Add((candidate.Refactoring, candidate.Location)))
             {
                 consecutiveRepeats++;

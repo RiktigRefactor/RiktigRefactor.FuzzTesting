@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using RiktigRefactor.FuzzTesting.Corpus;
 
 namespace RiktigRefactor.FuzzTesting.Curation;
@@ -65,18 +65,18 @@ public class PythonSourceScanner
 
     void ScanAll()
     {
-        while (!this.AtEnd)
+        while (!AtEnd)
         {
             if (this._atLineStart)
             {
-                this.ScanLineStart();
+                ScanLineStart();
                 continue;
             }
 
-            this.ScanNext();
+            ScanNext();
         }
 
-        this.EndStatement();
+        EndStatement();
     }
 
     void ScanLineStart()
@@ -89,62 +89,62 @@ public class PythonSourceScanner
         }
 
         var indentWidth = 0;
-        while (!this.AtEnd && this.Current is ' ' or '\t' or '\f')
+        while (!AtEnd && Current is ' ' or '\t' or '\f')
         {
-            indentWidth = this.Current == '\t' ? (indentWidth / 8 * 8) + 8 : indentWidth + 1;
-            this.Advance();
+            indentWidth = Current == '\t' ? (indentWidth / 8 * 8) + 8 : indentWidth + 1;
+            Advance();
         }
 
-        if (this.AtEnd || this.Current is '#' or '\r' or '\n')
+        if (AtEnd || Current is '#' or '\r' or '\n')
         {
             return;
         }
 
-        this._statement = new PendingStatement(indentWidth, this.CurrentPosition());
+        this._statement = new PendingStatement(indentWidth, CurrentPosition());
     }
 
     void ScanNext()
     {
-        var c = this.Current;
+        var c = Current;
         if (c is ' ' or '\t' or '\f')
         {
-            this.Advance();
+            Advance();
         }
         else if (c is '\r' or '\n')
         {
-            this.ScanNewline();
+            ScanNewline();
         }
         else if (c == '#')
         {
-            this.SkipComment();
+            SkipComment();
         }
         else if (c == '\\')
         {
-            this.ScanBackslash();
+            ScanBackslash();
         }
         else if (IsQuote(c))
         {
-            this.ScanToken(c.ToString(), () => this.SkipString(isFormatString: false));
+            ScanToken(c.ToString(), () => SkipString(isFormatString: false));
         }
         else if (IsIdentifierStart(c))
         {
-            this.ScanName();
+            ScanName();
         }
         else if (char.IsDigit(c))
         {
-            this.ScanToken(c.ToString(), this.SkipNumber);
+            ScanToken(c.ToString(), SkipNumber);
         }
         else
         {
-            this.ScanPunctuation(c);
+            ScanPunctuation(c);
         }
     }
 
     void ScanToken(string firstCharacter, Action skip)
     {
-        this.SetFirstTokenIfNone(firstCharacter);
+        SetFirstTokenIfNone(firstCharacter);
         skip();
-        this._lastTokenEnd = this.CurrentPosition();
+        this._lastTokenEnd = CurrentPosition();
     }
 
     void ScanPunctuation(char c)
@@ -158,29 +158,29 @@ public class PythonSourceScanner
             this._bracketDepth--;
         }
 
-        this.ScanToken(c.ToString(), this.Advance);
+        ScanToken(c.ToString(), Advance);
     }
 
     void ScanName()
     {
-        var start = this.CurrentPosition();
+        var start = CurrentPosition();
         var startIndex = this._index;
-        while (!this.AtEnd && IsIdentifierPart(this.Current))
+        while (!AtEnd && IsIdentifierPart(Current))
         {
-            this.Advance();
+            Advance();
         }
 
         var name = this._source[startIndex..this._index];
-        if (!this.AtEnd && IsQuote(this.Current) && StringPrefixes.Contains(name))
+        if (!AtEnd && IsQuote(Current) && StringPrefixes.Contains(name))
         {
             var isFormatString = name.Contains('f', StringComparison.OrdinalIgnoreCase) || name.Contains('t', StringComparison.OrdinalIgnoreCase);
-            this.ScanToken(name, () => this.SkipString(isFormatString));
+            ScanToken(name, () => SkipString(isFormatString));
             return;
         }
 
         var isFirstToken = this._statement is { FirstToken: null };
-        this.SetFirstTokenIfNone(name);
-        this._lastTokenEnd = this.CurrentPosition();
+        SetFirstTokenIfNone(name);
+        this._lastTokenEnd = CurrentPosition();
         if (Keywords.Contains(name) || (isFirstToken && StatementSoftKeywords.Contains(name)))
         {
             return;
@@ -191,59 +191,59 @@ public class PythonSourceScanner
 
     void ScanNewline()
     {
-        this.Advance();
+        Advance();
         this._atLineStart = true;
         if (this._bracketDepth == 0 && !this._continuesOnNextLine)
         {
-            this.EndStatement();
+            EndStatement();
         }
     }
 
     void ScanBackslash()
     {
-        this.Advance();
-        if (!this.AtEnd && this.Current is '\r' or '\n')
+        Advance();
+        if (!AtEnd && Current is '\r' or '\n')
         {
             this._continuesOnNextLine = true;
-            this.Advance();
+            Advance();
             this._atLineStart = true;
         }
     }
 
     void SkipComment()
     {
-        while (!this.AtEnd && this.Current is not ('\r' or '\n'))
+        while (!AtEnd && Current is not ('\r' or '\n'))
         {
-            this.Advance();
+            Advance();
         }
     }
 
     void SkipNumber()
     {
-        while (!this.AtEnd && (char.IsLetterOrDigit(this.Current) || this.Current is '_' or '.'))
+        while (!AtEnd && (char.IsLetterOrDigit(Current) || Current is '_' or '.'))
         {
-            this.Advance();
+            Advance();
         }
     }
 
     /// <summary>Skips a string literal, starting at its opening quote.</summary>
     void SkipString(bool isFormatString)
     {
-        var quote = this.Current;
+        var quote = Current;
         var isTripleQuoted = this._source.AsSpan(this._index).StartsWith(new string(quote, 3), StringComparison.Ordinal);
         var delimiter = new string(quote, isTripleQuoted ? 3 : 1);
-        this.Advance(delimiter.Length);
+        Advance(delimiter.Length);
         var replacementFieldDepth = 0;
-        while (!this.AtEnd)
+        while (!AtEnd)
         {
-            var c = this.Current;
+            var c = Current;
             if (c == '\\')
             {
-                this.Advance(Math.Min(2, this._source.Length - this._index));
+                Advance(Math.Min(2, this._source.Length - this._index));
             }
             else if (replacementFieldDepth == 0 && this._source.AsSpan(this._index).StartsWith(delimiter, StringComparison.Ordinal))
             {
-                this.Advance(delimiter.Length);
+                Advance(delimiter.Length);
                 return;
             }
             else if (!isTripleQuoted && replacementFieldDepth == 0 && c is '\r' or '\n')
@@ -252,12 +252,12 @@ public class PythonSourceScanner
             }
             else if (isFormatString && replacementFieldDepth > 0 && IsQuote(c))
             {
-                this.SkipString(isFormatString: false);
+                SkipString(isFormatString: false);
             }
             else
             {
                 replacementFieldDepth = NextReplacementFieldDepth(isFormatString, replacementFieldDepth, c);
-                this.Advance();
+                Advance();
             }
         }
     }
@@ -272,7 +272,7 @@ public class PythonSourceScanner
         var isDoubledBrace = depth == 0 && this._index + 1 < this._source.Length && this._source[this._index + 1] == c;
         if (c == '{' && isDoubledBrace)
         {
-            this.Advance();
+            Advance();
             return depth;
         }
 
@@ -308,15 +308,15 @@ public class PythonSourceScanner
     {
         for (var i = 0; i < count; i++)
         {
-            this.Advance();
+            Advance();
         }
     }
 
     void Advance()
     {
-        var c = this.Current;
+        var c = Current;
         this._index++;
-        var isCarriageReturnBeforeLineFeed = c == '\r' && !this.AtEnd && this.Current == '\n';
+        var isCarriageReturnBeforeLineFeed = c == '\r' && !AtEnd && Current == '\n';
         if (c == '\n' || (c == '\r' && !isCarriageReturnBeforeLineFeed))
         {
             this._line++;

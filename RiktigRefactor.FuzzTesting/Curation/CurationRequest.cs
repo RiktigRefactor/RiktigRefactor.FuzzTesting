@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <param name="Upstream">The upstream repository, <c>owner/repo</c>.</param>
 /// <param name="UpstreamCommit">The full SHA of the upstream commit to curate.</param>

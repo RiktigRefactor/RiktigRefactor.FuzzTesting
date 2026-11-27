@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Tests;
+﻿namespace RiktigRefactor.FuzzTesting.Tests;
 
 public static class RepositoryPaths
 {

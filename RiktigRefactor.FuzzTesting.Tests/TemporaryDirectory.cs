@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Tests;
+﻿namespace RiktigRefactor.FuzzTesting.Tests;
 
 public class TemporaryDirectory : IDisposable
 {
@@ -6,12 +6,12 @@ public class TemporaryDirectory : IDisposable
 
     public void Dispose()
     {
-        foreach (var file in Directory.EnumerateFiles(this.Path, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories))
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }
 
-        Directory.Delete(this.Path, recursive: true);
+        Directory.Delete(Path, recursive: true);
         GC.SuppressFinalize(this);
     }
 }

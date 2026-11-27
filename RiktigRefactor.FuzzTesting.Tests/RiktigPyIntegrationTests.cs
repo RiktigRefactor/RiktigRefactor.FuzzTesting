@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Curation;
+﻿using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 
@@ -76,7 +76,7 @@ public class RiktigPyIntegrationTests : IDisposable
         var applied = await riktigPy.RunBatchAsync(this._workspace.Path, batch, apply: true, cancellationToken);
         Assert.Equal("success", applied.Status);
         Assert.Contains(Files, file => file.Text != File.ReadAllText(Path.Combine(this._workspace.Path, file.Path)));
-        await this.AssertTheProgramStillWorks(cancellationToken);
+        await AssertTheProgramStillWorks(cancellationToken);
     }
 
     public void Dispose()

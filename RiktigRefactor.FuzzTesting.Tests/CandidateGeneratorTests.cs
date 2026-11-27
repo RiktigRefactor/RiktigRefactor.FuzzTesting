@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Corpus;
+﻿using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;

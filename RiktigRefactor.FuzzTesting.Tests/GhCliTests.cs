@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Curation;
+﻿using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 
@@ -12,7 +12,7 @@ public class GhCliTests
     [Fact]
     public async Task ForksIntoTheOrganization()
     {
-        var gh = this.GhAnswering(_ => """{"nameWithOwner":"RiktigRefactor-Corpus/project","isFork":true,"parent":{"name":"project","owner":{"login":"example"}}}""");
+        var gh = GhAnswering(_ => """{"nameWithOwner":"RiktigRefactor-Corpus/project","isFork":true,"parent":{"name":"project","owner":{"login":"example"}}}""");
 
         var fork = await gh.ForkAsync("example/project", Organization, TestContext.Current.CancellationToken);
 
@@ -28,7 +28,7 @@ public class GhCliTests
     [Fact]
     public async Task RefusesARepositoryInTheWayThatIsNotTheFork()
     {
-        var gh = this.GhAnswering(_ => """{"nameWithOwner":"RiktigRefactor-Corpus/project","isFork":false,"parent":null}""");
+        var gh = GhAnswering(_ => """{"nameWithOwner":"RiktigRefactor-Corpus/project","isFork":false,"parent":null}""");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => gh.ForkAsync("example/project", Organization, TestContext.Current.CancellationToken));
     }
@@ -36,7 +36,7 @@ public class GhCliTests
     [Fact]
     public async Task EnablesActionsOnTheRepository()
     {
-        await this.GhAnswering(_ => string.Empty).EnableActionsAsync("RiktigRefactor-Corpus/project", TestContext.Current.CancellationToken);
+        await GhAnswering(_ => string.Empty).EnableActionsAsync("RiktigRefactor-Corpus/project", TestContext.Current.CancellationToken);
 
         Assert.Equal(["api --method PUT repos/RiktigRefactor-Corpus/project/actions/permissions -F enabled=true -f allowed_actions=all"], this._commands);
     }
@@ -50,7 +50,7 @@ public class GhCliTests
             $$"""[{"databaseId":7,"headSha":"{{Commit}}","status":"in_progress","conclusion":"","url":"u7"}]""",
             $$"""[{"databaseId":7,"headSha":"{{Commit}}","status":"completed","conclusion":"failure","url":"u7"}]""",
         ]);
-        var gh = this.GhAnswering(_ => answers.Dequeue());
+        var gh = GhAnswering(_ => answers.Dequeue());
 
         var run = await gh.WaitForPushRunAsync("RiktigRefactor-Corpus/project", "riktig-fuzz.yml", "riktig-fuzz/curation/baseline-1", Commit, TestContext.Current.CancellationToken);
 

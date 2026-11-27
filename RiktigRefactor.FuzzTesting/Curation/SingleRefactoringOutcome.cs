@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.Curation;
 
 public enum SingleRefactoringOutcome
 {

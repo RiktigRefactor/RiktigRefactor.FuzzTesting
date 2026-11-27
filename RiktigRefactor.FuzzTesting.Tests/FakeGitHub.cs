@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Curation;
+﻿using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 
@@ -16,13 +16,13 @@ public class FakeGitHub(string forkPath) : IGitHub
 
     public Task<string> ForkAsync(string upstream, string organization, CancellationToken cancellationToken)
     {
-        this.Forked.Add(upstream);
+        Forked.Add(upstream);
         return Task.FromResult($"{organization}/{upstream.Split('/')[^1]}");
     }
 
     public Task EnableActionsAsync(string repository, CancellationToken cancellationToken)
     {
-        this.ActionsEnabled.Add(repository);
+        ActionsEnabled.Add(repository);
         return Task.CompletedTask;
     }
 
@@ -35,7 +35,7 @@ public class FakeGitHub(string forkPath) : IGitHub
     {
         var pushed = (await Git.RunAsync(forkPath, ["rev-parse", $"refs/heads/{branch}"], cancellationToken)).Trim();
         Assert.Equal(commit, pushed);
-        this.Runs.Add((branch, commit));
-        return new WorkflowRun($"https://github.com/{repository}/actions/runs/{this.Runs.Count}", this.Conclusion(branch, commit));
+        Runs.Add((branch, commit));
+        return new WorkflowRun($"https://github.com/{repository}/actions/runs/{Runs.Count}", Conclusion(branch, commit));
     }
 }

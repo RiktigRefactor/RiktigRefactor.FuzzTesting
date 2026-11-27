@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Corpus;
+﻿using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
@@ -20,18 +20,18 @@ public class FakeRiktigPy : IRiktigPy
 
     public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, CancellationToken cancellationToken)
     {
-        this.Tried.Add(action);
-        return Task.FromResult(this.Accepts(action) ? SingleRefactoringOutcome.Accepted : SingleRefactoringOutcome.Refused);
+        Tried.Add(action);
+        return Task.FromResult(Accepts(action) ? SingleRefactoringOutcome.Accepted : SingleRefactoringOutcome.Refused);
     }
 
     public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
     {
-        this.Batches.Add(actions);
-        var results = actions.Select((action, index) => this.ResultFor(actions, index)).ToList();
+        Batches.Add(actions);
+        var results = actions.Select((action, index) => ResultFor(actions, index)).ToList();
         var status = results.All(result => result.Status == "success") ? "success" : "refused";
         if (apply && status == "success")
         {
-            this.Apply(workspace, actions);
+            Apply(workspace, actions);
         }
 
         return Task.FromResult(new BatchResult(status, results));
@@ -49,7 +49,7 @@ public class FakeRiktigPy : IRiktigPy
             return new BatchActionResult(index + 1, "refused", ["batch-edits-overlap"], conflictsWith);
         }
 
-        if (!this.Accepts(action))
+        if (!Accepts(action))
         {
             return new BatchActionResult(index + 1, "refused", ["refused"], []);
         }

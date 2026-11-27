@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>Runs <c>git</c> on local repositories; a push goes to the <c>origin</c> remote.</summary>
 public static class Git

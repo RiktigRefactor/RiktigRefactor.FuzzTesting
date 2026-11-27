@@ -1,4 +1,4 @@
-using RiktigRefactor.FuzzTesting.Corpus;
+﻿using RiktigRefactor.FuzzTesting.Corpus;
 
 namespace RiktigRefactor.FuzzTesting.Curation;
 
@@ -25,11 +25,11 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         await gitHub.CloneAsync(fork, clone, cancellationToken);
         try
         {
-            return await this.CurateCloneAsync(request, fork, clone, cancellationToken);
+            return await CurateCloneAsync(request, fork, clone, cancellationToken);
         }
         finally
         {
-            await this.DeletePushedBranchesAsync(clone, cancellationToken);
+            await DeletePushedBranchesAsync(clone, cancellationToken);
         }
     }
 
@@ -51,7 +51,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
     {
         var baseCommit = await CreateBaseCommitAsync(request, clone, cancellationToken);
         log.WriteLine($"Base commit: {baseCommit}");
-        var failedBaselineRun = await this.RunBaselineAsync(request.BaselineRuns, fork, clone, baseCommit, cancellationToken);
+        var failedBaselineRun = await RunBaselineAsync(request.BaselineRuns, fork, clone, baseCommit, cancellationToken);
         if (failedBaselineRun is not null)
         {
             return new CurationOutcome(CurationVerdict.Rejected, $"The workflow fails on the base commit: {failedBaselineRun.Url}");
@@ -66,7 +66,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
             return new CurationOutcome(CurationVerdict.Rejected, "riktig-py accepted no candidate refactorings.");
         }
 
-        var refactoredRun = await this.RunRefactoredAsync(fork, clone, baseCommit, actions, cancellationToken);
+        var refactoredRun = await RunRefactoredAsync(fork, clone, baseCommit, actions, cancellationToken);
         var entry = new CorpusEntry(request.Upstream, request.UpstreamCommit, fork, baseCommit, WorkflowFileName, request.Seed, actions);
         var entryPath = CorpusWriter.WriteEntry(request.CorpusDirectory, Language, entry);
         if (!refactoredRun.Succeeded)
@@ -101,7 +101,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         var branches = Enumerable.Range(1, runs).Select(run => $"{BranchPrefix}baseline-{run}").ToList();
         foreach (var branch in branches)
         {
-            await this.PushBranchAsync(clone, baseCommit, branch, cancellationToken);
+            await PushBranchAsync(clone, baseCommit, branch, cancellationToken);
         }
 
         foreach (var branch in branches)
@@ -127,7 +127,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
 
         var refactoredCommit = await Git.CommitAllAsync(clone, $"Apply {actions.Count} refactorings with riktig-py", baseCommit, cancellationToken);
         var branch = $"{BranchPrefix}refactored";
-        await this.PushBranchAsync(clone, refactoredCommit, branch, cancellationToken);
+        await PushBranchAsync(clone, refactoredCommit, branch, cancellationToken);
         var run = await gitHub.WaitForPushRunAsync(fork, WorkflowFileName, branch, refactoredCommit, cancellationToken);
         log.WriteLine($"Refactored run: {run.Conclusion} {run.Url}");
         return run;
