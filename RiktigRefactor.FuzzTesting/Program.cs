@@ -1,16 +1,76 @@
 using System.CommandLine;
 using RiktigRefactor.FuzzTesting.Corpus;
+using RiktigRefactor.FuzzTesting.Curation;
 
 var corpusDirectoryArgument = new Argument<string>("corpus-directory") { Description = "The directory that holds the corpus entries." };
 var validateCommand = new Command("validate", "Check that every corpus entry is valid.") { corpusDirectoryArgument };
 validateCommand.SetAction(parseResult => Validate(parseResult.GetRequiredValue(corpusDirectoryArgument)));
 
-var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand };
-return rootCommand.Parse(args).Invoke();
+var upstreamOption = new Option<string>("--upstream") { Description = "The upstream GitHub repository, owner/repo.", Required = true };
+var commitOption = new Option<string>("--commit") { Description = "The full SHA of the upstream commit to curate.", Required = true };
+var workflowOption = new Option<string>("--workflow") { Description = $"The hand-trimmed workflow file, which becomes {Curator.WorkflowFileName} on the fork.", Required = true };
+var seedOption = new Option<int>("--seed") { Description = "The seed for picking candidate refactorings; record it to reproduce the entry.", Required = true };
+var countOption = new Option<int>("--count") { Description = "How many accepted candidates to put in the batch, before dropping conflicts.", DefaultValueFactory = _ => 20 };
+var maxCandidatesOption = new Option<int?>("--max-candidates") { Description = "How many candidates to try at most. The default is 25 times --count." };
+var baselineRunsOption = new Option<int>("--baseline-runs") { Description = "How many times the workflow must pass on the base commit.", DefaultValueFactory = _ => 3 };
+var riktigPyOption = new Option<string>("--riktig-py") { Description = "The riktig-py executable.", Required = true };
+var corpusOption = new Option<string>("--corpus") { Description = "The corpus directory to write the entry to.", DefaultValueFactory = _ => "corpus" };
+var workDirectoryOption = new Option<string?>("--work-directory") { Description = "Where to clone the fork. The default is a new temporary directory." };
+var curateCommand = new Command("curate", $"Fork a project into {Curator.Organization}, pick a batch of refactorings, check it on the fork's CI, and write a corpus entry.")
+{
+    upstreamOption, commitOption, workflowOption, seedOption, countOption, maxCandidatesOption, baselineRunsOption, riktigPyOption, corpusOption, workDirectoryOption,
+};
+curateCommand.SetAction((parseResult, cancellationToken) =>
+{
+    var count = parseResult.GetValue(countOption);
+    var request = new CurationRequest(
+        parseResult.GetRequiredValue(upstreamOption),
+        parseResult.GetRequiredValue(commitOption),
+        Path.GetFullPath(parseResult.GetRequiredValue(workflowOption)),
+        parseResult.GetValue(seedOption),
+        count,
+        parseResult.GetValue(maxCandidatesOption) ?? (count * 25),
+        parseResult.GetValue(baselineRunsOption),
+        Path.GetFullPath(parseResult.GetRequiredValue(corpusOption)),
+        parseResult.GetValue(workDirectoryOption) ?? Directory.CreateTempSubdirectory("riktig-fuzz-").FullName);
+    return Curate(request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), cancellationToken);
+});
+
+var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand };
+return await rootCommand.Parse(args).InvokeAsync();
 
 static int Validate(string corpusDirectory)
 {
     var entries = CorpusLoader.LoadDirectory(corpusDirectory);
     Console.WriteLine($"{entries.Count} corpus entries are valid.");
     return 0;
+}
+
+static async Task<int> Curate(CurationRequest request, string riktigPyPath, CancellationToken cancellationToken)
+{
+    var curator = new Curator(GhCli.Create(), new RiktigPyProcess(riktigPyPath), Console.Error);
+    var outcome = await curator.CurateAsync(request, cancellationToken);
+    return outcome.Verdict switch
+    {
+        CurationVerdict.Passed => Report(outcome, 0),
+        CurationVerdict.RefactoredWorkflowFailed => ReportBug(outcome),
+        _ => Report(outcome, 1),
+    };
+}
+
+static int Report(CurationOutcome outcome, int exitCode)
+{
+    Console.WriteLine($"{outcome.Verdict}: {outcome.Message}");
+    if (outcome.EntryPath is not null)
+    {
+        Console.WriteLine($"Wrote {outcome.EntryPath}");
+    }
+
+    return exitCode;
+}
+
+static int ReportBug(CurationOutcome outcome)
+{
+    Console.Error.WriteLine("BUG: a batch that riktig-py accepted breaks the project's CI. The entry is kept, because it reproduces the bug.");
+    return Report(outcome, 3);
 }

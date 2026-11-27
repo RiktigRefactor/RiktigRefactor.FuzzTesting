@@ -1,0 +1,151 @@
+using RiktigRefactor.FuzzTesting.Corpus;
+
+namespace RiktigRefactor.FuzzTesting.Curation;
+
+/// <summary>Curates one corpus entry, following "Curating an entry" in the design.</summary>
+/// <param name="log">Where progress goes.</param>
+public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
+{
+    public const string Organization = "RiktigRefactor-Corpus";
+    public const string WorkflowFileName = "riktig-fuzz.yml";
+    public const string BaseTag = "riktig-fuzz/base";
+    public const string BranchPrefix = "riktig-fuzz/curation/";
+    public const string Language = "python";
+
+    readonly List<string> _pushedBranches = [];
+
+    public async Task<CurationOutcome> CurateAsync(CurationRequest request, CancellationToken cancellationToken)
+    {
+        ThrowIfInvalid(request);
+        var fork = await gitHub.ForkAsync(request.Upstream, Organization, cancellationToken);
+        log.WriteLine($"Fork: {fork}");
+        await gitHub.EnableActionsAsync(fork, cancellationToken);
+
+        var clone = Path.Combine(request.WorkDirectory, fork.Split('/')[^1]);
+        await gitHub.CloneAsync(fork, clone, cancellationToken);
+        try
+        {
+            return await this.CurateCloneAsync(request, fork, clone, cancellationToken);
+        }
+        finally
+        {
+            await this.DeletePushedBranchesAsync(clone, cancellationToken);
+        }
+    }
+
+    static void ThrowIfInvalid(CurationRequest request)
+    {
+        if (request.UpstreamCommit.Length != 40 || !request.UpstreamCommit.All(char.IsAsciiHexDigitLower))
+        {
+            throw new ArgumentException($"The upstream commit must be a full 40-character SHA, but is '{request.UpstreamCommit}'.", nameof(request));
+        }
+
+        CorpusWriter.EntryFileName(request.Upstream);
+        if (!File.Exists(request.WorkflowPath))
+        {
+            throw new ArgumentException($"There is no workflow file at {request.WorkflowPath}.", nameof(request));
+        }
+    }
+
+    async Task<CurationOutcome> CurateCloneAsync(CurationRequest request, string fork, string clone, CancellationToken cancellationToken)
+    {
+        var baseCommit = await CreateBaseCommitAsync(request, clone, cancellationToken);
+        log.WriteLine($"Base commit: {baseCommit}");
+        var failedBaselineRun = await this.RunBaselineAsync(request.BaselineRuns, fork, clone, baseCommit, cancellationToken);
+        if (failedBaselineRun is not null)
+        {
+            return new CurationOutcome(CurationVerdict.Rejected, $"The workflow fails on the base commit: {failedBaselineRun.Url}");
+        }
+
+        await Git.PushTagAsync(clone, baseCommit, BaseTag, cancellationToken);
+
+        var files = await WorkspaceFiles.ReadTrackedPythonFilesAsync(clone, cancellationToken);
+        var actions = await new ActionSelector(riktigPy, log).SelectAsync(clone, files, request.Seed, request.Count, request.MaxCandidates, cancellationToken);
+        if (actions.Count == 0)
+        {
+            return new CurationOutcome(CurationVerdict.Rejected, "riktig-py accepted no candidate refactorings.");
+        }
+
+        var refactoredRun = await this.RunRefactoredAsync(fork, clone, baseCommit, actions, cancellationToken);
+        var entry = new CorpusEntry(request.Upstream, request.UpstreamCommit, fork, baseCommit, WorkflowFileName, actions);
+        var entryPath = CorpusWriter.WriteEntry(request.CorpusDirectory, Language, entry);
+        if (!refactoredRun.Succeeded)
+        {
+            return new CurationOutcome(
+                CurationVerdict.RefactoredWorkflowFailed,
+                $"The workflow fails on the refactored code, so a refactoring broke the project: {refactoredRun.Url}",
+                entryPath);
+        }
+
+        return new CurationOutcome(CurationVerdict.Passed, $"The workflow passes on the refactored code: {refactoredRun.Url}", entryPath);
+    }
+
+    /// <summary>Checks out the upstream commit, and replaces every workflow with <see cref="WorkflowFileName"/>.</summary>
+    static async Task<string> CreateBaseCommitAsync(CurationRequest request, string clone, CancellationToken cancellationToken)
+    {
+        await Git.CheckoutDetachedAsync(clone, request.UpstreamCommit, cancellationToken);
+        var workflowsDirectory = Path.Combine(clone, ".github", "workflows");
+        if (Directory.Exists(workflowsDirectory))
+        {
+            Directory.Delete(workflowsDirectory, recursive: true);
+        }
+
+        Directory.CreateDirectory(workflowsDirectory);
+        File.Copy(request.WorkflowPath, Path.Combine(workflowsDirectory, WorkflowFileName));
+        return await Git.CommitAllAsync(clone, $"Replace the workflows with {WorkflowFileName}", request.UpstreamCommit, cancellationToken);
+    }
+
+    /// <returns>The first run that fails, or null if every run passes.</returns>
+    async Task<WorkflowRun?> RunBaselineAsync(int runs, string fork, string clone, string baseCommit, CancellationToken cancellationToken)
+    {
+        var branches = Enumerable.Range(1, runs).Select(run => $"{BranchPrefix}baseline-{run}").ToList();
+        foreach (var branch in branches)
+        {
+            await this.PushBranchAsync(clone, baseCommit, branch, cancellationToken);
+        }
+
+        foreach (var branch in branches)
+        {
+            var run = await gitHub.WaitForPushRunAsync(fork, WorkflowFileName, branch, baseCommit, cancellationToken);
+            log.WriteLine($"Baseline run on {branch}: {run.Conclusion} {run.Url}");
+            if (!run.Succeeded)
+            {
+                return run;
+            }
+        }
+
+        return null;
+    }
+
+    async Task<WorkflowRun> RunRefactoredAsync(string fork, string clone, string baseCommit, IReadOnlyList<RefactoringAction> actions, CancellationToken cancellationToken)
+    {
+        var result = await riktigPy.RunBatchAsync(clone, actions, apply: true, cancellationToken);
+        if (result.Status != "success")
+        {
+            throw new RiktigPyException($"riktig-py accepted the batch, then refused to apply it: {result.Status}.");
+        }
+
+        var refactoredCommit = await Git.CommitAllAsync(clone, $"Apply {actions.Count} refactorings with riktig-py", baseCommit, cancellationToken);
+        var branch = $"{BranchPrefix}refactored";
+        await this.PushBranchAsync(clone, refactoredCommit, branch, cancellationToken);
+        var run = await gitHub.WaitForPushRunAsync(fork, WorkflowFileName, branch, refactoredCommit, cancellationToken);
+        log.WriteLine($"Refactored run: {run.Conclusion} {run.Url}");
+        return run;
+    }
+
+    async Task PushBranchAsync(string clone, string commit, string branch, CancellationToken cancellationToken)
+    {
+        await Git.PushBranchAsync(clone, commit, branch, cancellationToken);
+        this._pushedBranches.Add(branch);
+    }
+
+    async Task DeletePushedBranchesAsync(string clone, CancellationToken cancellationToken)
+    {
+        foreach (var branch in this._pushedBranches)
+        {
+            await Git.DeleteRemoteBranchAsync(clone, branch, cancellationToken);
+        }
+
+        this._pushedBranches.Clear();
+    }
+}
