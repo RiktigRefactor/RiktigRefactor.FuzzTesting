@@ -6,4 +6,8 @@
     <RootNamespace>RiktigRefactor.FuzzTesting</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
 </Project>
