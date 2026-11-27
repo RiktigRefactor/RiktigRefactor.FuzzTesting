@@ -70,19 +70,8 @@ public class CorpusLoaderTests
     [Fact]
     public void TheRepositoryCorpusIsValid()
     {
-        var corpusDirectory = Path.Combine(RepositoryRoot(), "corpus");
+        var corpusDirectory = Path.Combine(RepositoryPaths.Root, "corpus");
 
         CorpusLoader.LoadDirectory(corpusDirectory);
-    }
-
-    static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "RiktigRefactor.FuzzTesting.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("No RiktigRefactor.FuzzTesting.slnx above the test output directory.");
     }
 }
