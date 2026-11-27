@@ -1,0 +1,332 @@
+{
+  "upstream": "more-itertools/more-itertools",
+  "upstreamCommit": "aa9977698a5e6ae15d3fdfac08a5fc5621c4e179",
+  "fork": "RiktigRefactor-Corpus/more-itertools",
+  "baseCommit": "be3ebb631e90d9889d38cdc81b43659c38101eb0",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 1230,
+          "column": 9
+        },
+        "end": {
+          "line": 1232,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/recipes.py",
+        "start": {
+          "line": 929,
+          "column": 36
+        },
+        "end": {
+          "line": 929,
+          "column": 36
+        }
+      },
+      "options": {
+        "newName": "juniper_falcon"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 6970,
+          "column": 22
+        },
+        "end": {
+          "line": 6970,
+          "column": 22
+        }
+      },
+      "options": {
+        "newName": "beacon_quartz"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 5074,
+          "column": 9
+        },
+        "end": {
+          "line": 5082,
+          "column": 14
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 6645,
+          "column": 9
+        },
+        "end": {
+          "line": 6646,
+          "column": 43
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 4915,
+          "column": 9
+        },
+        "end": {
+          "line": 4918,
+          "column": 51
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 2026,
+          "column": 13
+        },
+        "end": {
+          "line": 2027,
+          "column": 78
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 2773,
+          "column": 21
+        },
+        "end": {
+          "line": 2773,
+          "column": 21
+        }
+      },
+      "options": {
+        "newName": "fjord_meadow"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 2800,
+          "column": 13
+        },
+        "end": {
+          "line": 2801,
+          "column": 31
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 1828,
+          "column": 30
+        },
+        "end": {
+          "line": 1828,
+          "column": 30
+        }
+      },
+      "options": {
+        "newName": "orchid_kestrel"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 3760,
+          "column": 26
+        },
+        "end": {
+          "line": 3760,
+          "column": 26
+        }
+      },
+      "options": {
+        "newName": "juniper_cedar"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 3792,
+          "column": 5
+        },
+        "end": {
+          "line": 3792,
+          "column": 71
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 3746,
+          "column": 9
+        },
+        "end": {
+          "line": 3746,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "cedar_island"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_recipes.py",
+        "start": {
+          "line": 1676,
+          "column": 13
+        },
+        "end": {
+          "line": 1676,
+          "column": 41
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 543,
+          "column": 9
+        },
+        "end": {
+          "line": 543,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "grove_willow"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 2424,
+          "column": 55
+        },
+        "end": {
+          "line": 2424,
+          "column": 55
+        }
+      },
+      "options": {
+        "newName": "umber_tundra"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 886,
+          "column": 26
+        },
+        "end": {
+          "line": 886,
+          "column": 26
+        }
+      },
+      "options": {
+        "newName": "ripple_harbor"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 3501,
+          "column": 9
+        },
+        "end": {
+          "line": 3501,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "fjord_falcon"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 5856,
+          "column": 26
+        },
+        "end": {
+          "line": 5856,
+          "column": 26
+        }
+      },
+      "options": {
+        "newName": "zephyr_lagoon"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 6428,
+          "column": 9
+        },
+        "end": {
+          "line": 6437,
+          "column": 10
+        }
+      },
+      "options": {}
+    }
+  ]
+}
