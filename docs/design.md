@@ -25,6 +25,7 @@ Each entry is a JSON file under `corpus/<language>/`, named `<owner>__<repo>.jso
   "fork": "RiktigRefactor-Corpus/project",
   "baseCommit": "<40-character SHA>",
   "workflow": "riktig-fuzz.yml",
+  "seed": 1234,
   "actions": [
     {
       "refactoring": "rename",
@@ -39,6 +40,7 @@ Each entry is a JSON file under `corpus/<language>/`, named `<owner>__<repo>.jso
 - `fork` is the project's fork in the dedicated `RiktigRefactor-Corpus` organization.
 - `baseCommit` is a commit on the fork: `upstreamCommit` plus the trimmed CI workflow (see [Forks](#forks)).
 - `workflow` names the workflow under `.github/workflows` whose result decides pass or fail.
+- `seed` is the seed that curation picked the candidate refactorings with.
 - `actions` are [protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/protocol.md) requests without `workspace`.
   Their locations refer to `baseCommit`, and are applied together as one batch with snapshot semantics.
 

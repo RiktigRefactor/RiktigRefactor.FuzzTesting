@@ -48,6 +48,7 @@ public class CuratorTests : IDisposable
         Assert.Equal("RiktigRefactor-Corpus/project", entry.Fork);
         Assert.Equal(this._upstreamCommit, entry.UpstreamCommit);
         Assert.Equal("riktig-fuzz.yml", entry.Workflow);
+        Assert.Equal(1, entry.Seed);
         Assert.Equal(riktigPy.Batches[^1].Select(action => action.Location), entry.Actions.Select(action => action.Location));
         Assert.Equal(["example/project"], gitHub.Forked);
         Assert.Equal(["RiktigRefactor-Corpus/project"], gitHub.ActionsEnabled);

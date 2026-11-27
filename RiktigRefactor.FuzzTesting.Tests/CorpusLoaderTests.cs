@@ -11,6 +11,7 @@ public class CorpusLoaderTests
           "fork": "RiktigRefactor-Corpus/project",
           "baseCommit": "89abcdef0123456789abcdef0123456789abcdef",
           "workflow": "riktig-fuzz.yml",
+          "seed": 1,
           "actions": [
             {
               "refactoring": "rename",
@@ -27,6 +28,7 @@ public class CorpusLoaderTests
         var entry = CorpusLoader.Parse(ValidEntryJson);
 
         Assert.Equal("example/project", entry.Upstream);
+        Assert.Equal(1, entry.Seed);
         var action = Assert.Single(entry.Actions);
         Assert.Equal("rename", action.Refactoring);
         Assert.Equal(new Position(12, 5), action.Location.Start);
@@ -52,6 +54,7 @@ public class CorpusLoaderTests
               "fork": "RiktigRefactor-Corpus/project",
               "baseCommit": "89abcdef0123456789abcdef0123456789abcdef",
               "workflow": "riktig-fuzz.yml",
+              "seed": 1,
               "actions": []
             }
             """;

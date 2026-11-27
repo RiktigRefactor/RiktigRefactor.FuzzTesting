@@ -11,6 +11,7 @@ public class CorpusWriterTests
         "RiktigRefactor-Corpus/project",
         "89abcdef0123456789abcdef0123456789abcdef",
         "riktig-fuzz.yml",
+        42,
         [
             new RefactoringAction("rename", new Location("src/project/order.py", new Position(12, 5), new Position(12, 5)), new JsonObject { ["newName"] = "count" }),
             new RefactoringAction("extract-iife", new Location("src/project/order.py", new Position(14, 9), new Position(15, 20)), []),

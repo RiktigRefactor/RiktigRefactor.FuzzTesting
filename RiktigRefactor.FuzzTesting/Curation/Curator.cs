@@ -67,7 +67,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         }
 
         var refactoredRun = await this.RunRefactoredAsync(fork, clone, baseCommit, actions, cancellationToken);
-        var entry = new CorpusEntry(request.Upstream, request.UpstreamCommit, fork, baseCommit, WorkflowFileName, actions);
+        var entry = new CorpusEntry(request.Upstream, request.UpstreamCommit, fork, baseCommit, WorkflowFileName, request.Seed, actions);
         var entryPath = CorpusWriter.WriteEntry(request.CorpusDirectory, Language, entry);
         if (!refactoredRun.Succeeded)
         {
