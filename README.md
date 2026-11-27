@@ -10,6 +10,11 @@ Python, through [RiktigRefactor.Python](https://github.com/RiktigRefactor/Riktig
 
 See [the design](docs/design.md).
 
+## Usage
+
+- `riktig-fuzz validate corpus` checks every corpus entry.
+- `riktig-fuzz curate` curates a new entry; see [Curating an entry](docs/design.md#curating-an-entry).
+
 ## Building and testing
 
 Install [mise](https://mise.jdx.dev/), then run `./build-and-test`.

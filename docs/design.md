@@ -57,17 +57,33 @@ A good project:
 
 ### Curating an entry
 
-1. Fork the project into `RiktigRefactor-Corpus`.
-1. Create `baseCommit`: check out `upstreamCommit`, remove every other workflow, and add `riktig-fuzz.yml`, which holds only the build and test jobs, triggered by `push` and `workflow_dispatch`.
-1. Run the workflow on `baseCommit` several times (say, 3).
+`riktig-fuzz curate` does every step but the first:
+
+```shell
+riktig-fuzz curate --upstream example/project --commit <40-character SHA> --workflow riktig-fuzz.yml --seed 1234 --riktig-py path/to/riktig-py [--count 20] [--corpus corpus]
+```
+
+1. Write `riktig-fuzz.yml` by hand from the project's CI: only the build and test jobs, triggered by `push` and `workflow_dispatch`.
+   Limiting `push` to `branches: ['**']` saves a run when the base tag is pushed.
+1. Fork the project into `RiktigRefactor-Corpus` (`gh repo fork --default-branch-only`), and enable Actions on the fork.
+1. Create `baseCommit`: check out `upstreamCommit`, remove every other workflow, and add `riktig-fuzz.yml`.
+   The commit has a fixed author and the date of `upstreamCommit`, so curating the same commit with the same workflow again gives the same `baseCommit`.
+1. Push `baseCommit` to the branches `riktig-fuzz/curation/baseline-1` to `-3`, and wait for the workflow's push run on each.
    Every run must pass every job, or the project is rejected.
-1. Pick candidate refactorings at random from a recorded seed: random positions on identifiers for rename, random statement ranges for Extract IIFE, with random new names.
-1. Keep each candidate that `riktig-py` accepts, until the batch has the target size or the candidates run out.
+1. Tag `baseCommit` as `riktig-fuzz/base`, and push the tag.
+1. Pick candidate refactorings at random from the seed, in the tracked `*.py` files that `riktig-py` sees: random names (outside comments and strings, and not keywords) for rename, with random fresh new names in the old name's style, and random runs of 1 to 3 sibling statements for Extract IIFE.
+   The same seed and the same files give the same candidates.
+1. Try each candidate alone with `riktig-py`, and keep the accepted ones, until the batch has the target size (`--count`) or `--max-candidates` have been tried.
 1. Run `riktig-py batch --json` on the whole batch.
    Drop every action it refuses, using `conflictsWith` to see which actions conflicted, and repeat until the batch is accepted with `status` `success`.
-1. Run the workflow on the refactored code.
-   If it fails, that's already a bug: report it, and keep the entry, because it is a reproducing case.
-1. Write the entry to the corpus.
+   If no action is left, the project is rejected.
+1. Apply the batch, commit, push to `riktig-fuzz/curation/refactored`, and wait for the workflow's run.
+   If it fails, that's already a bug: `curate` reports it and exits with 3, and keeps the entry, because it is a reproducing case.
+1. Write the entry to `corpus/python/<owner>__<repo>.json`.
+1. Delete the `riktig-fuzz/curation/*` branches.
+
+`curate` exits with 0 when the entry is written and its refactored run passes, and 1 when the project is rejected.
+It talks to GitHub with `gh`, which must be signed in with the `repo` and `workflow` scopes, and pushes with `git` through the clone that `gh` makes.
 
 ## A run
 
