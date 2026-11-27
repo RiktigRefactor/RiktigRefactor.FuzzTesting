@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>riktig-fuzz</AssemblyName>
+    <RootNamespace>RiktigRefactor.FuzzTesting</RootNamespace>
+  </PropertyGroup>
+
+</Project>

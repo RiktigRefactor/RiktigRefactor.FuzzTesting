@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RiktigRefactor.FuzzTesting.Tests/RiktigRefactor.FuzzTesting.Tests.csproj" />
+  <Project Path="RiktigRefactor.FuzzTesting/RiktigRefactor.FuzzTesting.csproj" />
+</Solution>
