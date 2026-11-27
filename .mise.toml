@@ -1,0 +1,13 @@
+[tools]
+dotnet = "11.0.100"
+
+[tasks.mdsnippets]
+description = "Update snippets and the table of contents in markdown files"
+run = ["dotnet tool restore", "dotnet mdsnippets"]
+
+[tasks.build-and-test]
+description = "Build and run all tests"
+run = [
+  "dotnet build",
+  "dotnet test",
+]
