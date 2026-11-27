@@ -1,25 +1,16 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace RiktigRefactor.FuzzTesting.Corpus;
 
 public static partial class CorpusLoader
 {
-    static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
     public static CorpusEntry Parse(string json)
     {
         CorpusEntry? entry;
         try
         {
-            entry = JsonSerializer.Deserialize<CorpusEntry>(json, JsonOptions);
+            entry = JsonSerializer.Deserialize<CorpusEntry>(json, CorpusJson.Options);
         }
         catch (JsonException e)
         {
