@@ -61,7 +61,8 @@ A good project:
    Every run must pass every job, or the project is rejected.
 1. Pick candidate refactorings at random from a recorded seed: random positions on identifiers for rename, random statement ranges for Extract IIFE, with random new names.
 1. Keep each candidate that `riktig-py` accepts, until the batch has the target size or the candidates run out.
-1. Check that `riktig-py batch` accepts the whole batch with no conflicts, then drop conflicting actions until it does.
+1. Run `riktig-py batch --json` on the whole batch.
+   Drop every action it refuses, using `conflictsWith` to see which actions conflicted, and repeat until the batch is accepted with `status` `success`.
 1. Run the workflow on the refactored code.
    If it fails, that's already a bug: report it, and keep the entry, because it is a reproducing case.
 1. Write the entry to the corpus.
@@ -109,7 +110,6 @@ A GitHub App installed on that organization, with Contents, Workflows and Action
 
 ## Prerequisites
 
-- `riktig-py batch`: the [batch mode](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/protocol.md#batch-mode) of the spec, which RiktigRefactor.Python doesn't have yet.
 - The `RiktigRefactor-Corpus` organization, and the token above.
 
 ## Later
