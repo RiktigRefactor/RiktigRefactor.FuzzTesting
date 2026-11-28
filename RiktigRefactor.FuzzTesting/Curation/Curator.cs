@@ -26,6 +26,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log, Func<Ti
         await gitHub.EnableActionsAsync(fork, cancellationToken);
 
         var clone = Path.Combine(request.WorkDirectory, fork.Split('/')[^1]);
+        Git.DeleteCloneDirectory(clone);
         await gitHub.CloneAsync(fork, clone, cancellationToken);
         var pushedBranches = new PushedBranches(clone);
         try

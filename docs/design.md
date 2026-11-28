@@ -67,6 +67,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
    Limiting `push` to `branches: ['**']` saves a run when the base tag is pushed.
 1. Fork the project into `RiktigRefactor-Corpus` (`gh repo fork --default-branch-only`), and enable Actions on the fork.
    Wait 10 seconds after forking, before the next GitHub call, because the runs API otherwise answers that the workflow is not found on the default branch.
+   Clone the fork into the work directory, after deleting a clone that an earlier attempt left there.
 1. Create `baseCommit`: check out `upstreamCommit`, remove every other workflow, and add `riktig-fuzz.yml`.
    The commit has a fixed author and the date of `upstreamCommit`, so curating the same commit with the same workflow again gives the same `baseCommit`.
 1. Push `baseCommit` to the branches `riktig-fuzz/curation/baseline-1` to `-3`, and wait for the workflow's push run on each.
@@ -100,7 +101,7 @@ One job lists the corpus entries, then a matrix job runs each entry, without sto
 riktig-fuzz run --entry corpus/python/<owner>__<repo>.json --riktig-py path/to/riktig-py [--riktig-py-commit <SHA>] [--run-id <run id>] [--work-directory <directory>]
 ```
 
-1. Clone the fork, and check out `baseCommit`.
+1. Clone the fork into the work directory, after deleting a clone that an earlier attempt left there, and check out `baseCommit`.
 1. Push `baseCommit` to the branch `riktig-fuzz/<run id>/baseline`.
 1. Run `riktig-py batch --json --apply` on the entry's actions, as one atomic batch.
 1. If the batch is accepted, commit the edits, with the same fixed author as curation and the date of `baseCommit`, and push to `riktig-fuzz/<run id>/refactored`.

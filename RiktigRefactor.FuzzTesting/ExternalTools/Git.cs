@@ -11,6 +11,22 @@ public static class Git
         await ProcessRunner.RunCheckedAsync("git", ["clone", "--quiet", url, directory], cancellationToken: cancellationToken);
     }
 
+    /// <summary>Deletes a clone left by an earlier attempt, including git's read-only object files; does nothing if there is none.</summary>
+    public static void DeleteCloneDirectory(string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return;
+        }
+
+        foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*", SearchOption.AllDirectories))
+        {
+            file.Attributes = FileAttributes.Normal;
+        }
+
+        Directory.Delete(directory, recursive: true);
+    }
+
     public static async Task<string> RunAsync(string repository, IEnumerable<string> arguments, CancellationToken cancellationToken)
     {
         return await ProcessRunner.RunCheckedAsync("git", ["-C", repository, .. arguments], cancellationToken: cancellationToken);

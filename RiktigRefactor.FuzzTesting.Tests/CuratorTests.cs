@@ -72,6 +72,19 @@ public class CuratorTests : IDisposable
     }
 
     [Fact]
+    public async Task StartsFromANewCloneWhenAnEarlierAttemptLeftOne()
+    {
+        var staleFile = $"{this._directory.Path}/work/project/left-by-earlier-attempt.txt";
+        Directory.CreateDirectory($"{this._directory.Path}/work/project");
+        File.WriteAllText(staleFile, "stale");
+
+        var outcome = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null, NoDelay).CurateAsync(Request(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(CurationVerdict.Passed, outcome.Verdict);
+        Assert.False(File.Exists(staleFile));
+    }
+
+    [Fact]
     public async Task TheBaseCommitReplacesTheWorkflowsAndIsTagged()
     {
         var outcome = await new Curator(new FakeGitHub(this._fork), RenamingRiktigPy(), TextWriter.Null, NoDelay).CurateAsync(Request(), TestContext.Current.CancellationToken);

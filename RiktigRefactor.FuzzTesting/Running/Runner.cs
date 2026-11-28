@@ -22,6 +22,7 @@ public class Runner(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         var pushedBranches = new PushedBranches(clone);
         try
         {
+            Git.DeleteCloneDirectory(clone);
             await gitHub.CloneAsync(request.Entry.Fork, clone, cancellationToken);
             return await RunCloneAsync(request, clone, pushedBranches, cancellationToken);
         }

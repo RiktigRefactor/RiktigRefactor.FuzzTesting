@@ -56,6 +56,19 @@ public class RunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task StartsFromANewCloneWhenAnEarlierAttemptLeftOne()
+    {
+        var staleFile = $"{this._directory.Path}/work/project/left-by-earlier-attempt.txt";
+        Directory.CreateDirectory($"{this._directory.Path}/work/project");
+        File.WriteAllText(staleFile, "stale");
+
+        var outcome = await RunAsync(new FakeGitHub(this._fork), AcceptingRiktigPy());
+
+        Assert.Equal(RunVerdict.Pass, outcome.Verdict);
+        Assert.False(File.Exists(staleFile));
+    }
+
+    [Fact]
     public async Task TheRefactoredCommitAppliesTheBatchToTheBaseCommit()
     {
         var gitHub = new FakeGitHub(this._fork);
