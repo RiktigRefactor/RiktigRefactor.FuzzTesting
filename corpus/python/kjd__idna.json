@@ -1,0 +1,267 @@
+{
+  "upstream": "kjd/idna",
+  "upstreamCommit": "d357725082245ff90f5cf8800a3fc297b1f2319a",
+  "fork": "RiktigRefactor-Corpus/idna",
+  "baseCommit": "93d5c47f80133dacfa8ca01c66d9b67d002298b4",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 9655,
+          "column": 9
+        },
+        "end": {
+          "line": 9656,
+          "column": 94
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 475,
+          "column": 9
+        },
+        "end": {
+          "line": 476,
+          "column": 97
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 15804,
+          "column": 9
+        },
+        "end": {
+          "line": 15804,
+          "column": 95
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 17171,
+          "column": 9
+        },
+        "end": {
+          "line": 17172,
+          "column": 96
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 19996,
+          "column": 9
+        },
+        "end": {
+          "line": 19996,
+          "column": 91
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 16807,
+          "column": 9
+        },
+        "end": {
+          "line": 16808,
+          "column": 93
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 1064,
+          "column": 9
+        },
+        "end": {
+          "line": 1064,
+          "column": 319
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_idna.py",
+        "start": {
+          "line": 304,
+          "column": 60
+        },
+        "end": {
+          "line": 304,
+          "column": 60
+        }
+      },
+      "options": {
+        "newName": "beacon_grove"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 10860,
+          "column": 9
+        },
+        "end": {
+          "line": 10860,
+          "column": 100
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 23747,
+          "column": 9
+        },
+        "end": {
+          "line": 23748,
+          "column": 90
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 16887,
+          "column": 9
+        },
+        "end": {
+          "line": 16888,
+          "column": 102
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 16579,
+          "column": 9
+        },
+        "end": {
+          "line": 16579,
+          "column": 83
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_cli.py",
+        "start": {
+          "line": 241,
+          "column": 9
+        },
+        "end": {
+          "line": 244,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 17100,
+          "column": 9
+        },
+        "end": {
+          "line": 17100,
+          "column": 79
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 21892,
+          "column": 9
+        },
+        "end": {
+          "line": 21892,
+          "column": 86
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 19719,
+          "column": 9
+        },
+        "end": {
+          "line": 19720,
+          "column": 85
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_idna_uts46.py",
+        "start": {
+          "line": 20463,
+          "column": 9
+        },
+        "end": {
+          "line": 20463,
+          "column": 77
+        }
+      },
+      "options": {}
+    }
+  ]
+}

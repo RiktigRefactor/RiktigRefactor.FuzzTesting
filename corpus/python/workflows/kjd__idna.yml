@@ -1,0 +1,25 @@
+name: riktig-fuzz
+
+# Trimmed from idna's "Python package" workflow: tests only.
+# The lint and type checks (including the copyright-year check, which fails every January),
+# the generated-tables check (which downloads Unicode data), coverage, and the free-threaded,
+# pre-release and PyPy runs are left out.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+    - run: python -m pip install --require-hashes -r .github/requirements/test.txt
+    - run: python -m pytest
