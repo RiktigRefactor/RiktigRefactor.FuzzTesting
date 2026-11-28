@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Nodes;
 
-namespace RiktigRefactor.FuzzTesting.Curation;
+namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 /// <summary>Talks to GitHub with the <c>gh</c> command-line tool, which must be signed in.</summary>
 /// <param name="runGh">Runs <c>gh</c> with the given arguments, and returns its standard output, or throws if it fails.</param>

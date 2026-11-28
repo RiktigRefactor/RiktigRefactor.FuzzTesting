@@ -1,6 +1,6 @@
 ﻿using RiktigRefactor.FuzzTesting.Corpus;
 
-namespace RiktigRefactor.FuzzTesting.Curation;
+namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 /// <summary>The tool under test.</summary>
 public interface IRiktigPy

@@ -1,4 +1,5 @@
 ﻿using RiktigRefactor.FuzzTesting.Curation;
+using RiktigRefactor.FuzzTesting.ExternalTools;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 

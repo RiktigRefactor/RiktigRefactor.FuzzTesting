@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Nodes;
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
+using RiktigRefactor.FuzzTesting.ExternalTools;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 

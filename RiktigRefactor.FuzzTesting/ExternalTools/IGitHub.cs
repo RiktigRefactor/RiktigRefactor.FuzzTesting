@@ -1,4 +1,4 @@
-﻿namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 /// <summary>What curation needs from GitHub. Repositories are named <c>owner/repo</c>.</summary>
 public interface IGitHub

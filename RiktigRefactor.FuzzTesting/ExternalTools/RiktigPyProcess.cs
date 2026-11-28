@@ -2,7 +2,7 @@
 using System.Text.Json.Nodes;
 using RiktigRefactor.FuzzTesting.Corpus;
 
-namespace RiktigRefactor.FuzzTesting.Curation;
+namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 /// <summary>Runs the <c>riktig-py</c> executable at <paramref name="executablePath"/>.</summary>
 public class RiktigPyProcess(string executablePath) : IRiktigPy

@@ -1,6 +1,7 @@
 ﻿using System.CommandLine;
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
+using RiktigRefactor.FuzzTesting.ExternalTools;
 
 var corpusDirectoryArgument = new Argument<string>("corpus-directory") { Description = "The directory that holds the corpus entries." };
 var validateCommand = new Command("validate", "Check that every corpus entry is valid.") { corpusDirectoryArgument };

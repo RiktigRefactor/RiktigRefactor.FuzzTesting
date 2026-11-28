@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace RiktigRefactor.FuzzTesting.Curation;
+namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 public static class ProcessRunner
 {

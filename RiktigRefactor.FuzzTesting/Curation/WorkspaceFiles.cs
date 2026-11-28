@@ -1,4 +1,6 @@
-﻿namespace RiktigRefactor.FuzzTesting.Curation;
+﻿using RiktigRefactor.FuzzTesting.ExternalTools;
+
+namespace RiktigRefactor.FuzzTesting.Curation;
 
 public static class WorkspaceFiles
 {

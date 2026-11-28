@@ -1,4 +1,4 @@
-﻿namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.ExternalTools;
 
 /// <param name="Line">The action's 1-based line in the batch.</param>
 /// <param name="ConflictsWith">The lines of the actions this one conflicts with.</param>
