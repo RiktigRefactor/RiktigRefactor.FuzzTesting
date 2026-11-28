@@ -40,12 +40,7 @@ public static class BatchPruner
         {
             var action = actions[refused.Line - 1];
             var conflicts = refused.ConflictsWith.Count == 0 ? "no other action" : $"line(s) {string.Join(", ", refused.ConflictsWith)}";
-            log.WriteLine($"Dropping batch line {refused.Line} ({Describe(action)}): {string.Join(", ", refused.ReasonCodes)}, conflicting with {conflicts}.");
+            log.WriteLine($"Dropping batch line {refused.Line} ({action.Describe()}): {string.Join(", ", refused.ReasonCodes)}, conflicting with {conflicts}.");
         }
-    }
-
-    static string Describe(RefactoringAction action)
-    {
-        return $"{action.Refactoring} {action.Location.File} {action.Location.Start.Line}:{action.Location.Start.Column}-{action.Location.End.Line}:{action.Location.End.Column}";
     }
 }
