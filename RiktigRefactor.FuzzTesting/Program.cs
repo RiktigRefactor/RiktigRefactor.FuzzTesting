@@ -2,6 +2,7 @@
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 using RiktigRefactor.FuzzTesting.ExternalTools;
+using RiktigRefactor.FuzzTesting.Running;
 
 var corpusDirectoryArgument = new Argument<string>("corpus-directory") { Description = "The directory that holds the corpus entries." };
 var validateCommand = new Command("validate", "Check that every corpus entry is valid.") { corpusDirectoryArgument };
@@ -37,7 +38,36 @@ curateCommand.SetAction((parseResult, cancellationToken) =>
     return Curate(request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), cancellationToken);
 });
 
-var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand };
+var entryOption = new Option<string>("--entry") { Description = "The corpus entry to run, such as corpus/python/owner__repo.json.", Required = true };
+var riktigPyCommitOption = new Option<string?>("--riktig-py-commit") { Description = $"The {RunReport.RiktigPyRepository} commit that riktig-py was built from, for the report." };
+var runIdOption = new Option<string>("--run-id")
+{
+    Description = $"Names the run's branches on the fork, {Runner.BranchPrefix}<run id>/baseline and /refactored.",
+    DefaultValueFactory = _ => $"local-{DateTime.UtcNow:yyyyMMdd-HHmmss}",
+};
+runIdOption.Validators.Add(result =>
+{
+    var runId = result.GetValueOrDefault<string>();
+    if (!RunRequest.IsValidRunId(runId))
+    {
+        result.AddError($"The run id '{runId}' may only have letters, digits, '.', '_' and '-', and must start with a letter or digit.");
+    }
+});
+var runCommand = new Command("run", "Apply a corpus entry's batch of refactorings with riktig-py, run the fork's CI on the base commit and on the result, and give a verdict.")
+{
+    entryOption, riktigPyOption, riktigPyCommitOption, runIdOption, workDirectoryOption,
+};
+runCommand.SetAction((parseResult, cancellationToken) =>
+{
+    var entryPath = parseResult.GetRequiredValue(entryOption);
+    var request = new RunRequest(
+        CorpusLoader.Parse(File.ReadAllText(entryPath)),
+        parseResult.GetRequiredValue(runIdOption),
+        parseResult.GetValue(workDirectoryOption) ?? Directory.CreateTempSubdirectory("riktig-fuzz-").FullName);
+    return Run(entryPath, request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), parseResult.GetValue(riktigPyCommitOption), cancellationToken);
+});
+
+var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand, runCommand };
 return await rootCommand.Parse(args).InvokeAsync();
 
 static int Validate(string corpusDirectory)
@@ -57,6 +87,20 @@ static async Task<int> Curate(CurationRequest request, string riktigPyPath, Canc
         CurationVerdict.RefactoredWorkflowFailed => ReportBug(outcome),
         _ => Report(outcome, 1),
     };
+}
+
+static async Task<int> Run(string entryPath, RunRequest request, string riktigPyPath, string? riktigPyCommit, CancellationToken cancellationToken)
+{
+    var runner = new Runner(GhCli.Create(), new RiktigPyProcess(riktigPyPath), Console.Error);
+    var outcome = await runner.RunAsync(request, cancellationToken);
+    var report = new RunReport(entryPath, request.Entry, riktigPyCommit, outcome);
+    Console.Write(report.ToText());
+    if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summaryPath)
+    {
+        await File.AppendAllTextAsync(summaryPath, report.ToMarkdown(), cancellationToken);
+    }
+
+    return report.ExitCode;
 }
 
 static int Report(CurationOutcome outcome, int exitCode)

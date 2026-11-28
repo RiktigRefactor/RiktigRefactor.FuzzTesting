@@ -14,6 +14,9 @@ public class FakeRiktigPy : IRiktigPy
     /// <summary>What applying a successful batch does to the workspace.</summary>
     public Action<string, IReadOnlyList<RefactoringAction>> Apply { get; init; } = (_, _) => { };
 
+    /// <summary>When set, every batch fails with a <see cref="RiktigPyException"/> with this message, as when riktig-py crashes.</summary>
+    public string? BatchError { get; init; }
+
     public List<RefactoringAction> Tried { get; } = [];
 
     public List<IReadOnlyList<RefactoringAction>> Batches { get; } = [];
@@ -27,6 +30,11 @@ public class FakeRiktigPy : IRiktigPy
     public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
     {
         Batches.Add(actions);
+        if (BatchError is not null)
+        {
+            throw new RiktigPyException(BatchError);
+        }
+
         var results = actions.Select((action, index) => ResultFor(actions, index)).ToList();
         var status = results.All(result => result.Status == "success") ? "success" : "refused";
         if (apply && status == "success")
