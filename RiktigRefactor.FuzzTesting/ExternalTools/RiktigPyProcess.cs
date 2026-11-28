@@ -57,9 +57,21 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
 
     public static BatchResult ParseBatchResult(string json)
     {
-        var root = JsonNode.Parse(json) ?? throw new RiktigPyException("riktig-py batch printed null.");
+        var root = ParseJson(json) ?? throw new RiktigPyException("riktig-py batch printed null.");
         var results = root["results"]?.AsArray().Select(result => ParseActionResult(result!)).ToList() ?? [];
         return new BatchResult((string?)root["status"] ?? throw new RiktigPyException($"riktig-py batch printed no status: {json}"), results);
+    }
+
+    static JsonNode? ParseJson(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json);
+        }
+        catch (JsonException e)
+        {
+            throw new RiktigPyException($"riktig-py batch printed something that is not JSON ({e.Message}): {json}");
+        }
     }
 
     static BatchActionResult ParseActionResult(JsonNode result)

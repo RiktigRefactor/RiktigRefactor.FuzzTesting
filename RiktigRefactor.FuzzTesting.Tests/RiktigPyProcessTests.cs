@@ -48,4 +48,12 @@ public class RiktigPyProcessTests
         Assert.Equal([new RefusalReason("batch-semantic-conflict", "It changes what line 1 means.")], result.Results[1].Reasons);
         Assert.Equal([1], result.Results[1].ConflictsWith);
     }
+
+    [Fact]
+    public void BatchOutputThatIsNotJsonIsARiktigPyError()
+    {
+        var error = Assert.Throws<RiktigPyException>(() => RiktigPyProcess.ParseBatchResult("Traceback (most recent call last):"));
+
+        Assert.Contains("Traceback", error.Message, StringComparison.Ordinal);
+    }
 }
