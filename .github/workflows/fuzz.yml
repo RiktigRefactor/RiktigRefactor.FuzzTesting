@@ -1,0 +1,73 @@
+name: Fuzz
+
+# Runs every corpus entry against riktig-py from RiktigRefactor.Python main; see "A run" in docs/design.md.
+# Needs the CORPUS_TOKEN secret; see "Credentials" in docs/design.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list-entries:
+    runs-on: ubuntu-latest
+    outputs:
+      entries: ${{ steps.list.outputs.entries }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "entries=$(find corpus -name '*.json' | sort | jq --raw-input --slurp --compact-output 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: list-entries
+    name: ${{ matrix.entry }}
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: ${{ fromJSON(needs.list-entries.outputs.entries) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ secrets.CORPUS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: RiktigRefactor.FuzzTesting
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.Python
+          ref: main
+          path: RiktigRefactor.Python
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Build riktig-py
+        id: riktig-py
+        working-directory: RiktigRefactor.Python
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet .
+          .venv/bin/riktig-py --help > /dev/null
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          working_directory: RiktigRefactor.FuzzTesting
+      - name: Let git push to the forks with CORPUS_TOKEN
+        run: gh auth setup-git
+      - name: Run the entry
+        working-directory: RiktigRefactor.FuzzTesting
+        env:
+          ENTRY: ${{ matrix.entry }}
+          RIKTIG_PY_COMMIT: ${{ steps.riktig-py.outputs.commit }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: >-
+          dotnet run --project RiktigRefactor.FuzzTesting --
+          run --entry "$ENTRY"
+          --riktig-py ../RiktigRefactor.Python/.venv/bin/riktig-py
+          --riktig-py-commit "$RIKTIG_PY_COMMIT"
+          --run-id "$RUN_ID"
