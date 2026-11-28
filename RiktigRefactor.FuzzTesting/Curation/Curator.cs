@@ -13,8 +13,6 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
     public const string BranchPrefix = "riktig-fuzz/curation/";
     public const string Language = "python";
 
-    readonly List<string> _pushedBranches = [];
-
     public async Task<CurationOutcome> CurateAsync(CurationRequest request, CancellationToken cancellationToken)
     {
         ThrowIfInvalid(request);
@@ -24,13 +22,14 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
 
         var clone = Path.Combine(request.WorkDirectory, fork.Split('/')[^1]);
         await gitHub.CloneAsync(fork, clone, cancellationToken);
+        var pushedBranches = new PushedBranches(clone);
         try
         {
-            return await CurateCloneAsync(request, fork, clone, cancellationToken);
+            return await CurateCloneAsync(request, fork, clone, pushedBranches, cancellationToken);
         }
         finally
         {
-            await DeletePushedBranchesAsync(clone, cancellationToken);
+            await pushedBranches.DeleteAllAsync(cancellationToken);
         }
     }
 
@@ -48,11 +47,11 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         }
     }
 
-    async Task<CurationOutcome> CurateCloneAsync(CurationRequest request, string fork, string clone, CancellationToken cancellationToken)
+    async Task<CurationOutcome> CurateCloneAsync(CurationRequest request, string fork, string clone, PushedBranches pushedBranches, CancellationToken cancellationToken)
     {
         var baseCommit = await CreateBaseCommitAsync(request, clone, cancellationToken);
         log.WriteLine($"Base commit: {baseCommit}");
-        var failedBaselineRun = await RunBaselineAsync(request.BaselineRuns, fork, clone, baseCommit, cancellationToken);
+        var failedBaselineRun = await RunBaselineAsync(request.BaselineRuns, fork, pushedBranches, baseCommit, cancellationToken);
         if (failedBaselineRun is not null)
         {
             return new CurationOutcome(CurationVerdict.Rejected, $"The workflow fails on the base commit: {failedBaselineRun.Url}");
@@ -67,7 +66,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
             return new CurationOutcome(CurationVerdict.Rejected, "riktig-py accepted no candidate refactorings.");
         }
 
-        var refactoredRun = await RunRefactoredAsync(fork, clone, baseCommit, actions, cancellationToken);
+        var refactoredRun = await RunRefactoredAsync(fork, clone, pushedBranches, baseCommit, actions, cancellationToken);
         var entry = new CorpusEntry(request.Upstream, request.UpstreamCommit, fork, baseCommit, WorkflowFileName, request.Seed, actions);
         var entryPath = CorpusWriter.WriteEntry(request.CorpusDirectory, Language, entry);
         if (!refactoredRun.Succeeded)
@@ -97,12 +96,12 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
     }
 
     /// <returns>The first run that fails, or null if every run passes.</returns>
-    async Task<WorkflowRun?> RunBaselineAsync(int runs, string fork, string clone, string baseCommit, CancellationToken cancellationToken)
+    async Task<WorkflowRun?> RunBaselineAsync(int runs, string fork, PushedBranches pushedBranches, string baseCommit, CancellationToken cancellationToken)
     {
         var branches = Enumerable.Range(1, runs).Select(run => $"{BranchPrefix}baseline-{run}").ToList();
         foreach (var branch in branches)
         {
-            await PushBranchAsync(clone, baseCommit, branch, cancellationToken);
+            await pushedBranches.PushAsync(baseCommit, branch, cancellationToken);
         }
 
         foreach (var branch in branches)
@@ -118,7 +117,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         return null;
     }
 
-    async Task<WorkflowRun> RunRefactoredAsync(string fork, string clone, string baseCommit, IReadOnlyList<RefactoringAction> actions, CancellationToken cancellationToken)
+    async Task<WorkflowRun> RunRefactoredAsync(string fork, string clone, PushedBranches pushedBranches, string baseCommit, IReadOnlyList<RefactoringAction> actions, CancellationToken cancellationToken)
     {
         var result = await riktigPy.RunBatchAsync(clone, actions, apply: true, cancellationToken);
         if (result.Status != "success")
@@ -128,25 +127,9 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
 
         var refactoredCommit = await Git.CommitAllAsync(clone, $"Apply {actions.Count} refactorings with riktig-py", baseCommit, cancellationToken);
         var branch = $"{BranchPrefix}refactored";
-        await PushBranchAsync(clone, refactoredCommit, branch, cancellationToken);
+        await pushedBranches.PushAsync(refactoredCommit, branch, cancellationToken);
         var run = await gitHub.WaitForPushRunAsync(fork, WorkflowFileName, branch, refactoredCommit, cancellationToken);
         log.WriteLine($"Refactored run: {run.Conclusion} {run.Url}");
         return run;
-    }
-
-    async Task PushBranchAsync(string clone, string commit, string branch, CancellationToken cancellationToken)
-    {
-        await Git.PushBranchAsync(clone, commit, branch, cancellationToken);
-        this._pushedBranches.Add(branch);
-    }
-
-    async Task DeletePushedBranchesAsync(string clone, CancellationToken cancellationToken)
-    {
-        foreach (var branch in this._pushedBranches)
-        {
-            await Git.DeleteRemoteBranchAsync(clone, branch, cancellationToken);
-        }
-
-        this._pushedBranches.Clear();
     }
 }
