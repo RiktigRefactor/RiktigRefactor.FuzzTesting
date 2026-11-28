@@ -66,6 +66,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
 1. Write `riktig-fuzz.yml` by hand from the project's CI: only the build and test jobs, triggered by `push` and `workflow_dispatch`.
    Limiting `push` to `branches: ['**']` saves a run when the base tag is pushed.
 1. Fork the project into `RiktigRefactor-Corpus` (`gh repo fork --default-branch-only`), and enable Actions on the fork.
+   Wait 10 seconds after forking, before the next GitHub call, because the runs API otherwise answers that the workflow is not found on the default branch.
 1. Create `baseCommit`: check out `upstreamCommit`, remove every other workflow, and add `riktig-fuzz.yml`.
    The commit has a fixed author and the date of `upstreamCommit`, so curating the same commit with the same workflow again gives the same `baseCommit`.
 1. Push `baseCommit` to the branches `riktig-fuzz/curation/baseline-1` to `-3`, and wait for the workflow's push run on each.

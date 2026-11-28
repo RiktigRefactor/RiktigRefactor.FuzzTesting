@@ -5,8 +5,12 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>Curates one corpus entry, following "Curating an entry" in the design.</summary>
 /// <param name="log">Where progress goes.</param>
-public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
+/// <param name="delay">Waits for a time span; tests pass one that doesn't sleep. The default is <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</param>
+public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log, Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
+    /// <summary>How long to wait after forking: straight after, the runs API says the workflow is not found on the default branch.</summary>
+    public static readonly TimeSpan ForkSettleTime = TimeSpan.FromSeconds(10);
+
     public const string Organization = "RiktigRefactor-Corpus";
     public const string WorkflowFileName = "riktig-fuzz.yml";
     public const string BaseTag = "riktig-fuzz/base";
@@ -18,6 +22,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log)
         ThrowIfInvalid(request);
         var fork = await gitHub.ForkAsync(request.Upstream, Organization, cancellationToken);
         log.WriteLine($"Fork: {fork}");
+        await (delay ?? Task.Delay)(ForkSettleTime, cancellationToken);
         await gitHub.EnableActionsAsync(fork, cancellationToken);
 
         var clone = Path.Combine(request.WorkDirectory, fork.Split('/')[^1]);
