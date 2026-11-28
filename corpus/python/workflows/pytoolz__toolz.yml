@@ -1,0 +1,26 @@
+name: riktig-fuzz
+
+# Trimmed from toolz' "Test" workflow: tests only.
+# Coverage and codecov (which needs a secret), the benchmarks and the pycodestyle check are left out,
+# because they check style and speed, not behavior.
+# Runs from the checkout instead of installing the package, which needs git tags to find its version,
+# so the one test that reads the installed version (test_has_version) is deselected.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+    - run: python -m pip install --upgrade pytest
+    - run: python -m pytest --doctest-modules toolz/ --deselect toolz/tests/test_package.py::test_has_version

@@ -1,0 +1,307 @@
+{
+  "upstream": "pytoolz/toolz",
+  "upstreamCommit": "451af60dec590a6010e2babdbf391ea8f815122f",
+  "fork": "RiktigRefactor-Corpus/toolz",
+  "baseCommit": "4d808aace12b10c07595425cd84d29fe14b21447",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 603,
+          "column": 5
+        },
+        "end": {
+          "line": 603,
+          "column": 36
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 870,
+          "column": 5
+        },
+        "end": {
+          "line": 873,
+          "column": 19
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 826,
+          "column": 5
+        },
+        "end": {
+          "line": 827,
+          "column": 39
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/_signatures.py",
+        "start": {
+          "line": 646,
+          "column": 13
+        },
+        "end": {
+          "line": 647,
+          "column": 46
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_itertoolz.py",
+        "start": {
+          "line": 184,
+          "column": 5
+        },
+        "end": {
+          "line": 185,
+          "column": 52
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_tlz.py",
+        "start": {
+          "line": 51,
+          "column": 5
+        },
+        "end": {
+          "line": 52,
+          "column": 66
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "toolz/functoolz.py",
+        "start": {
+          "line": 612,
+          "column": 29
+        },
+        "end": {
+          "line": 612,
+          "column": 29
+        }
+      },
+      "options": {
+        "newName": "grove_willow"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 886,
+          "column": 5
+        },
+        "end": {
+          "line": 886,
+          "column": 50
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 903,
+          "column": 12
+        },
+        "end": {
+          "line": 903,
+          "column": 12
+        }
+      },
+      "options": {
+        "newName": "zephyr_lagoon"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_inspect_args.py",
+        "start": {
+          "line": 365,
+          "column": 5
+        },
+        "end": {
+          "line": 366,
+          "column": 37
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "toolz/functoolz.py",
+        "start": {
+          "line": 906,
+          "column": 9
+        },
+        "end": {
+          "line": 906,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "lagoon_beacon"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/itertoolz.py",
+        "start": {
+          "line": 144,
+          "column": 9
+        },
+        "end": {
+          "line": 144,
+          "column": 27
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_inspect_args.py",
+        "start": {
+          "line": 496,
+          "column": 9
+        },
+        "end": {
+          "line": 496,
+          "column": 30
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/dicttoolz.py",
+        "start": {
+          "line": 337,
+          "column": 9
+        },
+        "end": {
+          "line": 338,
+          "column": 18
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 612,
+          "column": 43
+        },
+        "end": {
+          "line": 612,
+          "column": 43
+        }
+      },
+      "options": {
+        "newName": "zephyr_kestrel"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "bench/test_first_iter.py",
+        "start": {
+          "line": 12,
+          "column": 35
+        },
+        "end": {
+          "line": 12,
+          "column": 35
+        }
+      },
+      "options": {
+        "newName": "delta_canyon"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "toolz/_signatures.py",
+        "start": {
+          "line": 228,
+          "column": 17
+        },
+        "end": {
+          "line": 228,
+          "column": 17
+        }
+      },
+      "options": {
+        "newName": "grove_meadow"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/dicttoolz.py",
+        "start": {
+          "line": 285,
+          "column": 5
+        },
+        "end": {
+          "line": 299,
+          "column": 33
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_signatures.py",
+        "start": {
+          "line": 45,
+          "column": 5
+        },
+        "end": {
+          "line": 45,
+          "column": 21
+        }
+      },
+      "options": {}
+    }
+  ]
+}
