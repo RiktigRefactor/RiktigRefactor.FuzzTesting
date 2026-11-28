@@ -5,6 +5,8 @@
 /// <param name="WorkflowPath">The local path of the hand-trimmed workflow, which becomes <c>riktig-fuzz.yml</c>.</param>
 /// <param name="Count">How many candidates riktig-py must accept before they are tried as one batch.</param>
 /// <param name="MaxCandidates">How many candidates to try at most.</param>
+/// <param name="CandidateTimeLimit">How long riktig-py may take on one candidate before it is killed and the candidate skipped.</param>
+/// <param name="SelectionTimeLimit">How long selecting candidates may take in all.</param>
 /// <param name="BaselineRuns">How many times the workflow must pass on the base commit.</param>
 /// <param name="WorkDirectory">An empty or missing directory to clone the fork into.</param>
 public record CurationRequest(
@@ -14,6 +16,8 @@ public record CurationRequest(
     int Seed,
     int Count,
     int MaxCandidates,
+    TimeSpan CandidateTimeLimit,
+    TimeSpan SelectionTimeLimit,
     int BaselineRuns,
     string CorpusDirectory,
     string WorkDirectory);

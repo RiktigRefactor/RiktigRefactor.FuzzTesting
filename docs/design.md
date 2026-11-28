@@ -76,6 +76,9 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
 1. Pick candidate refactorings at random from the seed, in the tracked `*.py` files that `riktig-py` sees: random names (outside comments and strings, and not keywords) for rename, with random fresh new names in the old name's style, and random runs of 1 to 3 sibling statements for Extract IIFE.
    The same seed and the same files give the same candidates.
 1. Try each candidate alone with `riktig-py`, and keep the accepted ones, until the batch has the target size (`--count`) or `--max-candidates` have been tried.
+   Each candidate gets `--candidate-timeout` seconds (default 60); a candidate that runs longer is killed, with its whole process tree, then logged and skipped as if refused.
+   Selection as a whole gets `--selection-timeout` seconds (default 1800); when that is up, curation goes on with the candidates accepted so far.
+   Projects with huge generated files, such as the tables in `kjd/idna`, otherwise make selection run for half an hour or more.
 1. Run `riktig-py batch --json` on the whole batch.
    Drop every action it refuses, using `conflictsWith` to see which actions conflicted, and repeat until the batch is accepted with `status` `success`.
    If no action is left, the project is rejected.

@@ -68,7 +68,7 @@ public class RiktigPyIntegrationTests : IDisposable
         var log = new StringWriter();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        var batch = await new ActionSelector(riktigPy, log).SelectAsync(this._workspace.Path, Files, seed: 1, count: 6, maxCandidates: 150, cancellationToken);
+        var batch = await new ActionSelector(riktigPy, log).SelectAsync(this._workspace.Path, Files, seed: 1, count: 6, maxCandidates: 150, TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(10), cancellationToken);
         TestContext.Current.TestOutputHelper?.WriteLine(log.ToString());
 
         Assert.NotEmpty(batch);

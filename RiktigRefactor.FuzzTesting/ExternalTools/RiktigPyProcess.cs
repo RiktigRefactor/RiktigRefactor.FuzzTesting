@@ -7,9 +7,18 @@ namespace RiktigRefactor.FuzzTesting.ExternalTools;
 /// <summary>Runs the <c>riktig-py</c> executable at <paramref name="executablePath"/>.</summary>
 public class RiktigPyProcess(string executablePath) : IRiktigPy
 {
-    public async Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, CancellationToken cancellationToken)
+    public async Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
     {
-        var result = await ProcessRunner.RunAsync(executablePath, SingleCommandArguments(workspace, action), cancellationToken: cancellationToken);
+        ProcessResult result;
+        try
+        {
+            result = await ProcessRunner.RunAsync(executablePath, SingleCommandArguments(workspace, action), timeLimit: timeLimit, cancellationToken: cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            return SingleRefactoringOutcome.TimedOut;
+        }
+
         return result.ExitCode switch
         {
             0 => SingleRefactoringOutcome.Accepted,

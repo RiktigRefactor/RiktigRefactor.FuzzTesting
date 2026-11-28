@@ -17,14 +17,33 @@ public class FakeRiktigPy : IRiktigPy
     /// <summary>When set, every batch fails with a <see cref="RiktigPyException"/> with this message, as when riktig-py crashes.</summary>
     public string? BatchError { get; init; }
 
+    /// <summary>Actions that run past their time limit, and are killed.</summary>
+    public Func<RefactoringAction, bool> TimesOut { get; init; } = _ => false;
+
+    /// <summary>When set, a single attempt runs until cancelled, as when riktig-py hangs.</summary>
+    public bool HangsUntilCancelled { get; init; }
+
     public List<RefactoringAction> Tried { get; } = [];
+
+    public List<TimeSpan> TimeLimits { get; } = [];
 
     public List<IReadOnlyList<RefactoringAction>> Batches { get; } = [];
 
-    public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, CancellationToken cancellationToken)
+    public async Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
     {
         Tried.Add(action);
-        return Task.FromResult(Accepts(action) ? SingleRefactoringOutcome.Accepted : SingleRefactoringOutcome.Refused);
+        TimeLimits.Add(timeLimit);
+        if (HangsUntilCancelled)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        if (TimesOut(action))
+        {
+            return SingleRefactoringOutcome.TimedOut;
+        }
+
+        return Accepts(action) ? SingleRefactoringOutcome.Accepted : SingleRefactoringOutcome.Refused;
     }
 
     public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)

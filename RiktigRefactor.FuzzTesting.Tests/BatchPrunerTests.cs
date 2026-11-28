@@ -79,9 +79,9 @@ public class BatchPrunerTests
 
     class CountingRiktigPy(IRiktigPy inner, Action beforeEachBatch) : IRiktigPy
     {
-        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, CancellationToken cancellationToken)
+        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
         {
-            return inner.TryAsync(workspace, action, cancellationToken);
+            return inner.TryAsync(workspace, action, timeLimit, cancellationToken);
         }
 
         public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
@@ -93,7 +93,7 @@ public class BatchPrunerTests
 
     class RefusingWithoutReason : IRiktigPy
     {
-        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, CancellationToken cancellationToken)
+        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
         {
             return Task.FromResult(SingleRefactoringOutcome.Accepted);
         }

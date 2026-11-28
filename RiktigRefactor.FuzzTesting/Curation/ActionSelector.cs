@@ -8,6 +8,8 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
 {
     /// <param name="count">How many candidates to accept before running them as a batch.</param>
     /// <param name="maxCandidates">How many candidates to try at most.</param>
+    /// <param name="candidateTimeLimit">How long one candidate may take; a candidate that takes longer is killed and skipped.</param>
+    /// <param name="selectionTimeLimit">How long all the candidates may take together; when it is up, selection stops with the candidates accepted so far.</param>
     /// <returns>The actions that the tool accepts together as one batch.</returns>
     public async Task<IReadOnlyList<RefactoringAction>> SelectAsync(
         string workspace,
@@ -15,11 +17,16 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
         int seed,
         int count,
         int maxCandidates,
+        TimeSpan candidateTimeLimit,
+        TimeSpan selectionTimeLimit,
         CancellationToken cancellationToken)
     {
+        using var selectionTimeLimitSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        selectionTimeLimitSource.CancelAfter(selectionTimeLimit);
         var accepted = new List<RefactoringAction>();
         var tried = 0;
         var errors = 0;
+        var timedOut = 0;
         foreach (var candidate in new CandidateGenerator(files, seed).Candidates())
         {
             if (accepted.Count == count || tried == maxCandidates)
@@ -27,8 +34,14 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
                 break;
             }
 
+            if (selectionTimeLimitSource.IsCancellationRequested)
+            {
+                log.WriteLine($"Stopped selecting after the {selectionTimeLimit} limit on selection.");
+                break;
+            }
+
             tried++;
-            var outcome = await riktigPy.TryAsync(workspace, candidate, cancellationToken);
+            var outcome = await TryOrStopAsync(workspace, candidate, candidateTimeLimit, selectionTimeLimitSource.Token, cancellationToken);
             if (outcome == SingleRefactoringOutcome.Accepted)
             {
                 accepted.Add(candidate);
@@ -37,11 +50,34 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
             {
                 errors++;
             }
+            else if (outcome == SingleRefactoringOutcome.TimedOut)
+            {
+                timedOut++;
+                log.WriteLine($"Skipped a candidate that ran past {candidateTimeLimit}: {candidate.Describe()}");
+            }
         }
 
-        log.WriteLine($"Tried {tried} candidates: {accepted.Count} accepted, {errors} failed with an error, the rest refused.");
+        log.WriteLine($"Tried {tried} candidates: {accepted.Count} accepted, {errors} failed with an error, {timedOut} timed out, the rest refused.");
         var batch = await BatchPruner.PruneAsync(riktigPy, workspace, accepted, log, cancellationToken);
         log.WriteLine($"The batch has {batch.Count} actions.");
         return batch;
+    }
+
+    /// <returns>The outcome; when the limit on selection ends the attempt, a timeout, which counts as skipped.</returns>
+    async Task<SingleRefactoringOutcome> TryOrStopAsync(
+        string workspace,
+        RefactoringAction candidate,
+        TimeSpan candidateTimeLimit,
+        CancellationToken selectionToken,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await riktigPy.TryAsync(workspace, candidate, candidateTimeLimit, selectionToken);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return SingleRefactoringOutcome.TimedOut;
+        }
     }
 }

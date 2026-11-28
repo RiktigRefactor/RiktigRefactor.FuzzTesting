@@ -210,6 +210,8 @@ public class CuratorTests : IDisposable
             Seed: 1,
             Count: 3,
             MaxCandidates: 50,
+            CandidateTimeLimit: TimeSpan.FromSeconds(60),
+            SelectionTimeLimit: TimeSpan.FromHours(1),
             BaselineRuns: 3,
             CorpusDirectory,
             $"{this._directory.Path}/work");
