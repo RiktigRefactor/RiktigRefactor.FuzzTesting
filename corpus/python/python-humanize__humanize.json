@@ -1,0 +1,319 @@
+{
+  "upstream": "python-humanize/humanize",
+  "upstreamCommit": "a95004512dde4e8f0269946bb4af754382347441",
+  "fork": "RiktigRefactor-Corpus/humanize",
+  "baseCommit": "427acbc68b1f64c438202c9af1aa10835825a086",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 239,
+          "column": 75
+        },
+        "end": {
+          "line": 239,
+          "column": 75
+        }
+      },
+      "options": {
+        "newName": "juniper_falcon"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 38,
+          "column": 5
+        },
+        "end": {
+          "line": 38,
+          "column": 39
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 128,
+          "column": 9
+        },
+        "end": {
+          "line": 128,
+          "column": 65
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 330,
+          "column": 5
+        },
+        "end": {
+          "line": 330,
+          "column": 5
+        }
+      },
+      "options": {
+        "newName": "fjord_yarrow"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 401,
+          "column": 26
+        },
+        "end": {
+          "line": 401,
+          "column": 26
+        }
+      },
+      "options": {
+        "newName": "BEACON_QUARTZ"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 111,
+          "column": 9
+        },
+        "end": {
+          "line": 111,
+          "column": 88
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 452,
+          "column": 9
+        },
+        "end": {
+          "line": 455,
+          "column": 63
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 99,
+          "column": 9
+        },
+        "end": {
+          "line": 100,
+          "column": 70
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 639,
+          "column": 9
+        },
+        "end": {
+          "line": 639,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "pebble_fjord"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 50,
+          "column": 13
+        },
+        "end": {
+          "line": 50,
+          "column": 13
+        }
+      },
+      "options": {
+        "newName": "basin_delta"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 60,
+          "column": 9
+        },
+        "end": {
+          "line": 60,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "JUNIPER_QUARTZ"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/i18n.py",
+        "start": {
+          "line": 182,
+          "column": 22
+        },
+        "end": {
+          "line": 182,
+          "column": 22
+        }
+      },
+      "options": {
+        "newName": "orchid_kestrel"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_number.py",
+        "start": {
+          "line": 159,
+          "column": 5
+        },
+        "end": {
+          "line": 185,
+          "column": 31
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 282,
+          "column": 5
+        },
+        "end": {
+          "line": 282,
+          "column": 5
+        }
+      },
+      "options": {
+        "newName": "lagoon_orchid"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 482,
+          "column": 49
+        },
+        "end": {
+          "line": 482,
+          "column": 49
+        }
+      },
+      "options": {
+        "newName": "juniper_cedar"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 335,
+          "column": 9
+        },
+        "end": {
+          "line": 335,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "anchor_falcon"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 841,
+          "column": 10
+        },
+        "end": {
+          "line": 841,
+          "column": 10
+        }
+      },
+      "options": {
+        "newName": "tundra_anchor"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 296,
+          "column": 5
+        },
+        "end": {
+          "line": 296,
+          "column": 5
+        }
+      },
+      "options": {
+        "newName": "cedar_island"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 864,
+          "column": 5
+        },
+        "end": {
+          "line": 864,
+          "column": 27
+        }
+      },
+      "options": {}
+    }
+  ]
+}
