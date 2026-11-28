@@ -87,28 +87,46 @@ It talks to GitHub with `gh`, which must be signed in with the `repo` and `workf
 
 ## A run
 
-A run is a workflow in this repository, `fuzz.yml`, with one job per corpus entry:
+A run is a workflow in this repository, `fuzz.yml`, started by hand.
+One job lists the corpus entries, then a matrix job runs each entry, without stopping the others when one fails:
 
-1. Build `riktig-py` from RiktigRefactor.Python `main`, and record its commit.
-1. Check out the fork at `baseCommit`.
+1. Build `riktig-py` from RiktigRefactor.Python `main` into a virtual environment, and record its commit.
+1. Run `riktig-fuzz run` on the entry, which does the rest.
+
+`riktig-fuzz run` runs one entry:
+
+```shell
+riktig-fuzz run --entry corpus/python/<owner>__<repo>.json --riktig-py path/to/riktig-py [--riktig-py-commit <SHA>] [--run-id <run id>] [--work-directory <directory>]
+```
+
+1. Clone the fork, and check out `baseCommit`.
 1. Push `baseCommit` to the branch `riktig-fuzz/<run id>/baseline`.
-1. Run `riktig-py batch` on the entry's actions and apply the edits.
-1. Commit, and push to `riktig-fuzz/<run id>/refactored`.
-1. Wait for the fork's workflow to finish on both branches.
-1. Delete both branches.
+1. Run `riktig-py batch --json --apply` on the entry's actions, as one atomic batch.
+1. If the batch is accepted, commit the edits, with the same fixed author as curation and the date of `baseCommit`, and push to `riktig-fuzz/<run id>/refactored`.
+1. Wait for the fork's workflow to finish on the baseline branch, then on the refactored branch, unless the verdict is already known.
+1. Delete both branches, however the run ends, even when it fails or is cancelled.
+1. Print the verdict, and append it as Markdown to the file that `$GITHUB_STEP_SUMMARY` names, when it is set.
+
+The workflow uses `<run id>` = `<workflow run id>-<attempt>`.
+Run by hand, the default is `local-<UTC time>`.
+It may only have letters, digits, `.`, `_` and `-`.
 
 ### Verdicts
 
-| Baseline | Batch | Refactored CI | Verdict |
-|---|---|---|---|
-| Fails | — | — | **Stale**: the environment changed under the pinned commit; recurate the entry |
-| Passes | Any action is refused or conflicts | — | **Fail**: a newly refused refactoring |
-| Passes | The tool errors or crashes | — | **Fail** |
-| Passes | Accepted | Fails | **Fail**: a refactoring broke the project |
-| Passes | Accepted | Passes | **Pass** |
+| Baseline | Batch | Refactored CI | Verdict | Exit code |
+|---|---|---|---|---|
+| Fails | — | — | **Stale**: the environment changed under the pinned commit; recurate the entry | 3 |
+| Passes | Any action is refused or conflicts | — | **Fail: newly refused** | 1 |
+| Passes | The tool errors or crashes | — | **Fail: tool error** | 1 |
+| Passes | Accepted | Fails | **Fail: CI**: a refactoring broke the project | 1 |
+| Passes | Accepted | Passes | **Pass** | 0 |
 
-The run's summary (`$GITHUB_STEP_SUMMARY`) lists each entry with its verdict, links to both fork CI runs, and the `riktig-py` commit.
-For a failure it also gives the refused action and its reason, or the failing jobs.
+When git, `gh` or GitHub fails, so that there is no verdict on `riktig-py`, the verdict is **Error** and the exit code is 2.
+A usage error also exits with 1.
+
+The summary lists each entry with its verdict, links to both fork CI runs (or "not run"), and the `riktig-py` commit.
+For a newly refused action it also gives the action, the reasons, and the actions it conflicts with.
+For a CI failure, the link to the refactored run shows the failing jobs.
 
 Finding which action in a failing batch is to blame is done by hand for now, by rerunning with a subset of the actions.
 
@@ -124,7 +142,23 @@ Finding which action in a failing batch is to blame is done by hand for now, by 
 ## Credentials
 
 The `fuzz.yml` workflow needs a token, `CORPUS_TOKEN`, that can push code and workflow files to the `RiktigRefactor-Corpus` repositories and read their Actions runs.
-A GitHub App installed on that organization, with Contents, Workflows and Actions permissions, is the narrowest option.
+The workflow gives it to `gh` as `GH_TOKEN`, and `gh auth setup-git` lets `git` push with it.
+
+To create it:
+
+1. Make sure the `RiktigRefactor-Corpus` organization allows fine-grained personal access tokens (organization settings, Personal access tokens), and approve the token there if the organization requires approval.
+1. Create a fine-grained personal access token (Settings, Developer settings, Personal access tokens, Fine-grained tokens) with:
+   - Resource owner: `RiktigRefactor-Corpus`.
+   - Repository access: All repositories, so that newly curated forks are covered.
+   - Repository permissions: Contents read and write, Workflows read and write, Actions read and write, and Metadata read-only (which GitHub adds by itself).
+   - An expiration date; renew the token before it expires.
+1. Add it as a secret of this repository, pasting the token when asked:
+
+   ```shell
+   gh secret set CORPUS_TOKEN -R RiktigRefactor/RiktigRefactor.FuzzTesting
+   ```
+
+`riktig-fuzz curate` and a local `riktig-fuzz run` use the `gh` login of whoever runs them instead.
 
 ## Prerequisites
 

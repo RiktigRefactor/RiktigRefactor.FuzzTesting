@@ -14,6 +14,8 @@ See [the design](docs/design.md).
 
 - `riktig-fuzz validate corpus` checks every corpus entry.
 - `riktig-fuzz curate` curates a new entry; see [Curating an entry](docs/design.md#curating-an-entry).
+- `riktig-fuzz run` runs one entry on its fork and gives a verdict; see [A run](docs/design.md#a-run).
+- The [Fuzz](.github/workflows/fuzz.yml) workflow, started by hand, runs every entry with `riktig-py` from RiktigRefactor.Python `main`; it needs the `CORPUS_TOKEN` secret described in [Credentials](docs/design.md#credentials).
 
 ## Building and testing
 
