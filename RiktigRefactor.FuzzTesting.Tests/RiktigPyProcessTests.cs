@@ -36,7 +36,7 @@ public class RiktigPyProcessTests
               "edits": [],
               "results": [
                 { "line": 1, "refactoring": "rename", "status": "success", "edits": [] },
-                { "line": 2, "refactoring": "rename", "status": "refused", "reasons": [ { "code": "batch-semantic-conflict", "message": "..." } ], "conflictsWith": [1] }
+                { "line": 2, "refactoring": "rename", "status": "refused", "reasons": [ { "code": "batch-semantic-conflict", "message": "It changes what line 1 means." } ], "conflictsWith": [1] }
               ]
             }
             """;
@@ -44,8 +44,8 @@ public class RiktigPyProcessTests
         var result = RiktigPyProcess.ParseBatchResult(json);
 
         Assert.Equal("refused", result.Status);
-        Assert.Equal(new BatchActionResult(1, "success", [], []), result.Results[0] with { ReasonCodes = [], ConflictsWith = [] });
-        Assert.Equal(["batch-semantic-conflict"], result.Results[1].ReasonCodes);
+        Assert.Equal(new BatchActionResult(1, "success", [], []), result.Results[0] with { Reasons = [], ConflictsWith = [] });
+        Assert.Equal([new RefusalReason("batch-semantic-conflict", "It changes what line 1 means.")], result.Results[1].Reasons);
         Assert.Equal([1], result.Results[1].ConflictsWith);
     }
 }

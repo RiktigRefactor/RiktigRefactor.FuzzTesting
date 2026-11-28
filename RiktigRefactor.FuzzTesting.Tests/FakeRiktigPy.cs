@@ -46,12 +46,12 @@ public class FakeRiktigPy : IRiktigPy
             .ToList();
         if (conflictsWith.Count > 0)
         {
-            return new BatchActionResult(index + 1, "refused", ["batch-edits-overlap"], conflictsWith);
+            return new BatchActionResult(index + 1, "refused", [new RefusalReason("batch-edits-overlap", "The edits overlap.")], conflictsWith);
         }
 
         if (!Accepts(action))
         {
-            return new BatchActionResult(index + 1, "refused", ["refused"], []);
+            return new BatchActionResult(index + 1, "refused", [new RefusalReason("refused", "The fake refuses this action.")], []);
         }
 
         return new BatchActionResult(index + 1, "success", [], []);

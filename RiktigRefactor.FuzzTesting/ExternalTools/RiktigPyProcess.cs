@@ -64,9 +64,9 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
 
     static BatchActionResult ParseActionResult(JsonNode result)
     {
-        var reasonCodes = result["reasons"]?.AsArray().Select(reason => (string?)reason?["code"] ?? string.Empty).ToList() ?? [];
+        var reasons = result["reasons"]?.AsArray().Select(reason => new RefusalReason((string?)reason?["code"] ?? string.Empty, (string?)reason?["message"] ?? string.Empty)).ToList() ?? [];
         var conflictsWith = result["conflictsWith"]?.AsArray().Select(line => (int)line!).ToList() ?? [];
-        return new BatchActionResult((int)result["line"]!, (string)result["status"]!, reasonCodes, conflictsWith);
+        return new BatchActionResult((int)result["line"]!, (string)result["status"]!, reasons, conflictsWith);
     }
 
     static string Format(Position position) => $"{position.Line}:{position.Column}";
