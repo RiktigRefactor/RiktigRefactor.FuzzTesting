@@ -1,0 +1,310 @@
+{
+  "upstream": "mahmoud/boltons",
+  "upstreamCommit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+  "fork": "RiktigRefactor-Corpus/boltons",
+  "baseCommit": "2baa243a7e1ed73716d4b11be1d0c824fab641d4",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/statsutils.py",
+        "start": {
+          "line": 831,
+          "column": 13
+        },
+        "end": {
+          "line": 831,
+          "column": 23
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_cacheutils.py",
+        "start": {
+          "line": 524,
+          "column": 5
+        },
+        "end": {
+          "line": 524,
+          "column": 54
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_dictutils.py",
+        "start": {
+          "line": 601,
+          "column": 5
+        },
+        "end": {
+          "line": 601,
+          "column": 63
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_iterutils.py",
+        "start": {
+          "line": 87,
+          "column": 9
+        },
+        "end": {
+          "line": 87,
+          "column": 37
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/socketutils.py",
+        "start": {
+          "line": 570,
+          "column": 13
+        },
+        "end": {
+          "line": 574,
+          "column": 34
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/fileutils.py",
+        "start": {
+          "line": 149,
+          "column": 13
+        },
+        "end": {
+          "line": 152,
+          "column": 51
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_listutils.py",
+        "start": {
+          "line": 181,
+          "column": 9
+        },
+        "end": {
+          "line": 181,
+          "column": 28
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/tableutils.py",
+        "start": {
+          "line": 268,
+          "column": 9
+        },
+        "end": {
+          "line": 268,
+          "column": 56
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_strutils.py",
+        "start": {
+          "line": 138,
+          "column": 9
+        },
+        "end": {
+          "line": 146,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_urlutils.py",
+        "start": {
+          "line": 439,
+          "column": 5
+        },
+        "end": {
+          "line": 439,
+          "column": 35
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_dictutils.py",
+        "start": {
+          "line": 518,
+          "column": 5
+        },
+        "end": {
+          "line": 520,
+          "column": 68
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_dictutils.py",
+        "start": {
+          "line": 337,
+          "column": 9
+        },
+        "end": {
+          "line": 337,
+          "column": 22
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/dictutils.py",
+        "start": {
+          "line": 422,
+          "column": 21
+        },
+        "end": {
+          "line": 422,
+          "column": 60
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_namedutils.py",
+        "start": {
+          "line": 17,
+          "column": 5
+        },
+        "end": {
+          "line": 18,
+          "column": 25
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_ioutils.py",
+        "start": {
+          "line": 545,
+          "column": 9
+        },
+        "end": {
+          "line": 546,
+          "column": 52
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/ioutils.py",
+        "start": {
+          "line": 557,
+          "column": 13
+        },
+        "end": {
+          "line": 557,
+          "column": 30
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/funcutils.py",
+        "start": {
+          "line": 573,
+          "column": 9
+        },
+        "end": {
+          "line": 573,
+          "column": 22
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_dictutils.py",
+        "start": {
+          "line": 61,
+          "column": 5
+        },
+        "end": {
+          "line": 62,
+          "column": 23
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/dictutils.py",
+        "start": {
+          "line": 359,
+          "column": 13
+        },
+        "end": {
+          "line": 360,
+          "column": 49
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "boltons/formatutils.py",
+        "start": {
+          "line": 211,
+          "column": 9
+        },
+        "end": {
+          "line": 211,
+          "column": 56
+        }
+      },
+      "options": {}
+    }
+  ]
+}
