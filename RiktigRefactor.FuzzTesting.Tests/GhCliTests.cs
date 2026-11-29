@@ -42,6 +42,14 @@ public class GhCliTests
     }
 
     [Fact]
+    public async Task ClonesWithLongPathsEnabledSoWindowsCanCheckOutDeepProjects()
+    {
+        await GhAnswering(_ => string.Empty).CloneAsync("RiktigRefactor-Corpus/project", "clone", TestContext.Current.CancellationToken);
+
+        Assert.Equal(["repo clone RiktigRefactor-Corpus/project clone -- --quiet --config core.longpaths=true"], this._commands);
+    }
+
+    [Fact]
     public async Task WaitsForThePushRunToComplete()
     {
         var answers = new Queue<string>(
