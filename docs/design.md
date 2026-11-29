@@ -46,6 +46,11 @@ Each entry is a JSON file under `corpus/<language>/`, named `<owner>__<repo>.jso
 
 ### Choosing projects
 
+The corpus of every language includes [ApprovalTests](https://github.com/approvals) for that language, such as `approvals/ApprovalTests.Python`.
+ApprovalTests exists in many languages and has excellent test coverage.
+Add it when adding a language.
+
+The other projects are chosen at random.
 A good project:
 
 - is written mostly in Python, at a version `riktig-py` supports;

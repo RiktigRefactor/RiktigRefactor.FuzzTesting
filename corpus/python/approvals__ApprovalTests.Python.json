@@ -1,0 +1,310 @@
+{
+  "upstream": "approvals/ApprovalTests.Python",
+  "upstreamCommit": "d8544cd8763a23dfd2950cfab3557d6cae761aff",
+  "fork": "RiktigRefactor-Corpus/ApprovalTests.Python",
+  "baseCommit": "7d31467bc5c6ea52255e8448af9aac3834d2e4df",
+  "workflow": "riktig-fuzz.yml",
+  "seed": 1,
+  "actions": [
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/reporters/test_genericdiffreporter.py",
+        "start": {
+          "line": 72,
+          "column": 13
+        },
+        "end": {
+          "line": 72,
+          "column": 51
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/scrubbers/test_date_scrubber.py",
+        "start": {
+          "line": 53,
+          "column": 9
+        },
+        "end": {
+          "line": 59,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/samples/test_getting_started.py",
+        "start": {
+          "line": 20,
+          "column": 9
+        },
+        "end": {
+          "line": 25,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_inline_approvals.py",
+        "start": {
+          "line": 45,
+          "column": 13
+        },
+        "end": {
+          "line": 45,
+          "column": 38
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_options.py",
+        "start": {
+          "line": 68,
+          "column": 9
+        },
+        "end": {
+          "line": 69,
+          "column": 58
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/reporters/test_python_native_reporter.py",
+        "start": {
+          "line": 27,
+          "column": 5
+        },
+        "end": {
+          "line": 28,
+          "column": 26
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_pairwise_combinations.py",
+        "start": {
+          "line": 30,
+          "column": 17
+        },
+        "end": {
+          "line": 30,
+          "column": 46
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_inline_approvals.py",
+        "start": {
+          "line": 268,
+          "column": 5
+        },
+        "end": {
+          "line": 268,
+          "column": 74
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/reporters/test_genericdiffreporter.py",
+        "start": {
+          "line": 161,
+          "column": 9
+        },
+        "end": {
+          "line": 164,
+          "column": 10
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "approvaltests/core/options.py",
+        "start": {
+          "line": 46,
+          "column": 9
+        },
+        "end": {
+          "line": 46,
+          "column": 35
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "approvaltests/combination_approvals.py",
+        "start": {
+          "line": 109,
+          "column": 5
+        },
+        "end": {
+          "line": 111,
+          "column": 6
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/utilities/test_command_line_callouts.py",
+        "start": {
+          "line": 28,
+          "column": 5
+        },
+        "end": {
+          "line": 30,
+          "column": 37
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/reporters/test_front_loaded_reporter.py",
+        "start": {
+          "line": 76,
+          "column": 5
+        },
+        "end": {
+          "line": 83,
+          "column": 39
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "approvaltests/reporters/intellij_reporter.py",
+        "start": {
+          "line": 71,
+          "column": 9
+        },
+        "end": {
+          "line": 71,
+          "column": 23
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_verify_all.py",
+        "start": {
+          "line": 17,
+          "column": 5
+        },
+        "end": {
+          "line": 17,
+          "column": 61
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "approvaltests/commandline_interface.py",
+        "start": {
+          "line": 30,
+          "column": 5
+        },
+        "end": {
+          "line": 30,
+          "column": 38
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/namers/test_default_template.py",
+        "start": {
+          "line": 64,
+          "column": 9
+        },
+        "end": {
+          "line": 64,
+          "column": 76
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_find_stale_approved_files.py",
+        "start": {
+          "line": 23,
+          "column": 13
+        },
+        "end": {
+          "line": 25,
+          "column": 67
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_approvaltests_temp_dir.py",
+        "start": {
+          "line": 19,
+          "column": 5
+        },
+        "end": {
+          "line": 21,
+          "column": 27
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_list.py",
+        "start": {
+          "line": 26,
+          "column": 9
+        },
+        "end": {
+          "line": 26,
+          "column": 82
+        }
+      },
+      "options": {}
+    }
+  ]
+}
