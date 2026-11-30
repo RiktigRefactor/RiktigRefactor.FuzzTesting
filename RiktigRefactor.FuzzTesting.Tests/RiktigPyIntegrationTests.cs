@@ -10,6 +10,10 @@ public class RiktigPyIntegrationTests : IDisposable
     static readonly PythonSourceFile[] Files =
     [
         new("shapes.py", """
+            import json
+            import units
+
+
             def shout(word):
                 return word.upper()
 
@@ -78,9 +82,73 @@ public class RiktigPyIntegrationTests : IDisposable
                     label = f"{self.width}x{self.height}"
                     total = area(self.width, self.height)
                     return label + " has area " + str(total)
+
+
+            def clamp(number):
+                if number > 10:
+                    return 10
+                else:
+                    return number
+
+
+            def countdown(start):
+                yield "go"
+                for step in range(start, 0, -1):
+                    yield step
+
+
+            def triple(number):
+                return number * 3
+
+
+            def thrice(number):
+                return number * 3
+
+
+            def nine():
+                return thrice(3)
+
+
+            def quote(price, quantity):
+                return price * quantity
+
+
+            def order_total():
+                return quote(2, 3)
+
+
+            def halve(number):
+                return number / 2
+
+
+            def half_area(width, height):
+                return halve(area(width, height))
+
+
+            def scaled(number):
+                return number * units.SCALE
+            """),
+        new("units.py", """
+            SCALE = 1
             """),
         new("main.py", """
-            from shapes import Box, Rectangle, area, count_up, perimeter, shout, sign, twice, welcome
+            from shapes import (
+                Box,
+                Rectangle,
+                area,
+                clamp,
+                count_up,
+                countdown,
+                half_area,
+                nine,
+                order_total,
+                perimeter,
+                scaled,
+                shout,
+                sign,
+                twice,
+                welcome,
+            )
 
 
             def check():
@@ -94,6 +162,12 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert count_up() == 3
                 assert twice(4) == 8
                 assert Box().wider() == 2
+                assert clamp(12) == 10 and clamp(3) == 3
+                assert list(countdown(2)) == ["go", 2, 1]
+                assert nine() == 9
+                assert order_total() == 6
+                assert half_area(2, 3) == 3
+                assert scaled(4) == 4
 
 
             check()
@@ -130,12 +204,7 @@ public class RiktigPyIntegrationTests : IDisposable
 
         Assert.NotEmpty(batch);
         Assert.Contains(batch, action => action.Refactoring == "rename");
-        string[] refactoringsThisProjectSuits =
-        [
-            "convert-to-instance-method", "extract-constant", "extract-iife", "extract-variable", "inline-function", "inline-variable",
-            "move-to-module-level", "remove-dead-assignment", "replace-parameter-with-value", "return-from-each-branch", "unroll-loop",
-        ];
-        foreach (var refactoring in refactoringsThisProjectSuits)
+        foreach (var refactoring in await FuzzedRefactoringsOfRiktigPy(cancellationToken))
         {
             var site = sites.Concat(new CandidateGenerator(Files, seed: 1).Candidates().Take(100)).Where(candidate => candidate.Refactoring == refactoring);
             Assert.True(await IsAnyAccepted(riktigPy, site, cancellationToken), $"riktig-py accepts no {refactoring}.");
@@ -145,6 +214,37 @@ public class RiktigPyIntegrationTests : IDisposable
         Assert.Equal("success", applied.Status);
         Assert.Contains(Files, file => file.Text != File.ReadAllText(Path.Combine(this._workspace.Path, file.Path)));
         await AssertTheProgramStillWorks(cancellationToken);
+    }
+
+    /// <summary>
+    /// Every refactoring that riktig-py's registry lists, which this project is written to suit,
+    /// so a refactoring added to riktig-py fails this test until curation has places to try it.
+    /// </summary>
+    [Fact]
+    public async Task CurationHasPlacesToTryEveryRefactoringOfRiktigPy()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var expected = await FuzzedRefactoringsOfRiktigPy(cancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(this._workspace.Path, Files, cancellationToken);
+        var withCandidates = new CandidateGenerator(Files, seed: 1, sites).RefactoringsWithCandidates;
+
+        Assert.Equal(expected, withCandidates.Order(StringComparer.Ordinal));
+    }
+
+    /// <returns>The names in riktig-py's registry, riktigrefactor.refactorings, but those that curation does not try.</returns>
+    static async Task<IReadOnlyList<string>> FuzzedRefactoringsOfRiktigPy(CancellationToken cancellationToken)
+    {
+        var python = RepositoryPaths.SiblingPython;
+        if (python is null)
+        {
+            Assert.Skip("riktig-py is not built in a sibling RiktigRefactor.Python clone.");
+        }
+
+        const string PrintRefactorings = "from riktigrefactor.refactorings import REFACTORINGS\nfor refactoring in REFACTORINGS: print(refactoring.name)";
+        var output = await ProcessRunner.RunCheckedAsync(python, ["-c", PrintRefactorings], cancellationToken: cancellationToken);
+        var names = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return [.. names.Where(name => !RefactoringsNotFuzzed.Reasons.ContainsKey(name)).Order(StringComparer.Ordinal)];
     }
 
     async Task<bool> IsAnyAccepted(RiktigPyProcess riktigPy, IEnumerable<RefactoringAction> candidates, CancellationToken cancellationToken)

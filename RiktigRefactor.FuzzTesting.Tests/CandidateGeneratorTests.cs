@@ -104,6 +104,17 @@ public class CandidateGeneratorTests
     }
 
     [Fact]
+    public void GivesAParameterObjectAFreshTypeName()
+    {
+        var location = new Location("main.py", new Position(5, 5), new Position(5, 5));
+        var site = new RefactoringAction("extract-object-from-arguments", location, new JsonObject { ["parameters"] = new JsonArray("items"), ["typeName"] = null });
+
+        var candidate = new CandidateGenerator([], seed: 1, [site]).Candidates().Single();
+
+        Assert.Matches("^[A-Z][a-z]+[A-Z][a-z]+[0-9]*$", (string)candidate.Options["typeName"]!);
+    }
+
+    [Fact]
     public void GivesNoCandidatesForAFileWithNoCode()
     {
         Assert.Empty(new CandidateGenerator([new PythonSourceFile("empty.py", "# nothing\n")], seed: 1).Candidates());

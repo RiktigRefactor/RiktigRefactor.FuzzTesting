@@ -140,6 +140,11 @@ public class CandidateGenerator
             options["name"] = this._freshNames.NewNameFor("VALUE");
         }
 
+        if (options.ContainsKey("typeName"))
+        {
+            options["typeName"] = this._freshNames.NewNameFor("Value");
+        }
+
         return site with { Options = options };
     }
 

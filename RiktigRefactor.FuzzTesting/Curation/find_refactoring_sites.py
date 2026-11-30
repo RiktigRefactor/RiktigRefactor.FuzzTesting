@@ -3,6 +3,7 @@
 Usage: python find_refactoring_sites.py <workspace> <file listing one relative path per line>
 
 The places are only likely ones: riktig-py decides. Rename and Extract IIFE are picked elsewhere.
+Every other refactoring of riktig-py needs places here, or a reason in RefactoringsNotFuzzed.cs; a test checks.
 A name option that is null is for the caller to fill in with a fresh name.
 """
 
@@ -14,6 +15,8 @@ import warnings
 from pathlib import Path
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Lambda)
+JUMPS = (ast.Return, ast.Raise, ast.Break, ast.Continue)
 EXPRESSIONS_WORTH_NAMING = (ast.Attribute, ast.BinOp, ast.Call, ast.Compare, ast.Subscript, ast.UnaryOp)
 
 
@@ -43,6 +46,9 @@ class SourceFile:
 
     def over(self, refactoring, node, options):
         return self.site(refactoring, self.start_of(node), self.end_of(node), options)
+
+    def name_of_alias(self, alias):
+        return self.position(alias.lineno, alias.col_offset)
 
     def site(self, refactoring, start, end, options):
         location = {"file": self.path, "start": start, "end": end}
@@ -170,6 +176,129 @@ def extraction_sites(source):
                             yield source.over("extract-constant", node, {"name": None})
 
 
+def module_name_of(path):
+    """The dotted module name that riktig-py gives the file, or None; like riktigrefactor.workspace.module_name_for_path."""
+    parts = path.split("/")
+    if len(parts) > 1 and parts[0] == "src":
+        parts = parts[1:]
+    stem = parts[-1].removesuffix(".py")
+    module_parts = parts[:-1] if stem == "__init__" else [*parts[:-1], stem]
+    if not module_parts or not all(part.isidentifier() for part in module_parts):
+        return None
+    return ".".join(module_parts)
+
+
+def statements_outside_nested_scopes(node):
+    """The statements inside the node, without entering nested functions, classes, or lambdas."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, SCOPES):
+            continue
+        if isinstance(child, ast.stmt):
+            yield child
+        yield from statements_outside_nested_scopes(child)
+
+
+def yields(statement):
+    return isinstance(statement, (ast.Yield, ast.YieldFrom)) or any(
+        isinstance(node, (ast.Yield, ast.YieldFrom)) for node in walk_outside_nested_scopes(statement)
+    )
+
+
+def walk_outside_nested_scopes(node):
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, SCOPES):
+            continue
+        yield child
+        yield from walk_outside_nested_scopes(child)
+
+
+def extract_generator_sites(source):
+    """Single statements that yield, in functions defined with def."""
+    for function in ast.walk(source.tree):
+        if isinstance(function, ast.FunctionDef):
+            for statement in statements_outside_nested_scopes(function):
+                if yields(statement):
+                    yield source.over("extract-generator", statement, {})
+
+
+def introduce_guard_clause_sites(source):
+    """Each if that one of the three forms might apply to."""
+    for node in ast.walk(source.tree):
+        if not isinstance(node, (*FUNCTIONS, ast.For, ast.AsyncFor, ast.While)):
+            continue
+        for block in (node.body, getattr(node, "orelse", [])):
+            for index, statement in enumerate(block):
+                if not isinstance(statement, ast.If):
+                    continue
+                is_last_without_else = index == len(block) - 1 and not statement.orelse and block is node.body
+                branch_ends_with_jump = statement.orelse and (
+                    isinstance(statement.body[-1], JUMPS) or isinstance(statement.orelse[-1], JUMPS)
+                )
+                if is_last_without_else or branch_ends_with_jump:
+                    yield source.at_cursor("introduce-guard-clause", source.start_of(statement))
+
+
+def remove_unused_import_sites(source):
+    """Names imported directly in the module that nothing in the file reads."""
+    names_read = {node.id for node in ast.walk(source.tree) if isinstance(node, ast.Name)}
+    strings = {node.value for node in ast.walk(source.tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    for statement in source.tree.body:
+        if isinstance(statement, ast.ImportFrom) and statement.module == "__future__":
+            continue
+        if not isinstance(statement, (ast.Import, ast.ImportFrom)):
+            continue
+        for alias in statement.names:
+            bound = alias.asname or alias.name.split(".")[0]
+            if alias.name != "*" and bound not in names_read and bound not in strings:
+                yield source.at_cursor("remove-unused-import", source.name_of_alias(alias))
+
+
+def module_functions(source):
+    return [node for node in source.tree.body if isinstance(node, ast.FunctionDef)]
+
+
+def without_name(function):
+    return ast.dump(ast.FunctionDef(**{**{field: getattr(function, field) for field in function._fields}, "name": ""}))
+
+
+def replace_duplicate_function_sites(source):
+    """Module-level functions equal to an earlier one but for their names."""
+    first_with_body = {}
+    for function in module_functions(source):
+        key = without_name(function)
+        kept = first_with_body.setdefault(key, function)
+        if kept is not function:
+            options = {"keepName": kept.name}
+            yield source.at_cursor("replace-duplicate-function", source.name_of_definition(function), options)
+
+
+def extract_object_from_arguments_sites(source):
+    """Two neighboring parameters of a module-level function, grouped into a new type."""
+    for function in module_functions(source):
+        parameters = [parameter.arg for parameter in function.args.args]
+        for first, second in zip(parameters, parameters[1:]):
+            options = {"parameters": [first, second], "typeName": None}
+            yield source.at_cursor("extract-object-from-arguments", source.name_of_definition(function), options)
+
+
+def modules_imported_by(source):
+    for statement in source.tree.body:
+        if isinstance(statement, ast.Import):
+            yield from (alias.name for alias in statement.names)
+        elif isinstance(statement, ast.ImportFrom) and statement.level == 0 and statement.module:
+            yield statement.module
+            yield from (f"{statement.module}.{alias.name}" for alias in statement.names)
+
+
+def move_to_module_sites(source, workspace_modules):
+    """Module-level functions, to each other workspace module that the file imports directly in its module."""
+    own_name = module_name_of(source.path)
+    targets = sorted({name for name in modules_imported_by(source) if name in workspace_modules and name != own_name})
+    for function in module_functions(source):
+        for target in targets:
+            yield source.at_cursor("move-to-module", source.name_of_definition(function), {"target": target})
+
+
 def read_sources(workspace, paths):
     for path in paths:
         try:
@@ -180,6 +309,7 @@ def read_sources(workspace, paths):
 
 def find_sites(sources):
     module_function_names = set()
+    workspace_modules = {module_name_of(source.path) for source in sources} - {None}
     names_called_with_literals = set()
     names_called_with_self = set()
     for source in sources:
@@ -196,6 +326,12 @@ def find_sites(sources):
         yield from function_sites(source, names_called_with_literals, names_called_with_self)
         yield from inline_function_sites(source, module_function_names)
         yield from extraction_sites(source)
+        yield from extract_generator_sites(source)
+        yield from introduce_guard_clause_sites(source)
+        yield from remove_unused_import_sites(source)
+        yield from replace_duplicate_function_sites(source)
+        yield from extract_object_from_arguments_sites(source)
+        yield from move_to_module_sites(source, workspace_modules)
 
 
 def main():
