@@ -239,10 +239,10 @@ def introduce_guard_clause_sites(source):
 
 
 def remove_unused_import_sites(source):
-    """Names imported directly in the module that nothing in the file reads."""
+    """Names imported anywhere in the file, such as in a function or in `if TYPE_CHECKING:`, that nothing in the file reads."""
     names_read = {node.id for node in ast.walk(source.tree) if isinstance(node, ast.Name)}
     strings = {node.value for node in ast.walk(source.tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
-    for statement in source.tree.body:
+    for statement in ast.walk(source.tree):
         if isinstance(statement, ast.ImportFrom) and statement.module == "__future__":
             continue
         if not isinstance(statement, (ast.Import, ast.ImportFrom)):
