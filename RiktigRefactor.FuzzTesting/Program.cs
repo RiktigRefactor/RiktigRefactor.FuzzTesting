@@ -12,17 +12,18 @@ var upstreamOption = new Option<string>("--upstream") { Description = "The upstr
 var commitOption = new Option<string>("--commit") { Description = "The full SHA of the upstream commit to curate.", Required = true };
 var workflowOption = new Option<string>("--workflow") { Description = $"The hand-trimmed workflow file, which becomes {Curator.WorkflowFileName} on the fork.", Required = true };
 var seedOption = new Option<int>("--seed") { Description = "The seed for picking candidate refactorings; record it to reproduce the entry.", Required = true };
-var countOption = new Option<int>("--count") { Description = "How many accepted candidates to put in the batch, before dropping conflicts.", DefaultValueFactory = _ => 20 };
+var countOption = new Option<int>("--count") { Description = "How many accepted candidates to put in the batch, before dropping conflicts.", DefaultValueFactory = _ => 36 };
 var maxCandidatesOption = new Option<int?>("--max-candidates") { Description = "How many candidates to try at most. The default is 25 times --count." };
 var candidateTimeoutOption = new Option<int>("--candidate-timeout") { Description = "How many seconds riktig-py may take on one candidate; a candidate that takes longer is killed and skipped.", DefaultValueFactory = _ => 60 };
 var selectionTimeoutOption = new Option<int>("--selection-timeout") { Description = "How many seconds selecting candidates may take in all; when it is up, the candidates accepted so far are used.", DefaultValueFactory = _ => 1800 };
 var baselineRunsOption = new Option<int>("--baseline-runs") { Description = "How many times the workflow must pass on the base commit.", DefaultValueFactory = _ => 3 };
 var riktigPyOption = new Option<string>("--riktig-py") { Description = "The riktig-py executable.", Required = true };
+var pythonOption = new Option<string>("--python") { Description = "The Python that finds places to try refactorings; it must understand the project's syntax.", DefaultValueFactory = _ => "python" };
 var corpusOption = new Option<string>("--corpus") { Description = "The corpus directory to write the entry to.", DefaultValueFactory = _ => "corpus" };
 var workDirectoryOption = new Option<string?>("--work-directory") { Description = "Where to clone the fork. The default is a new temporary directory." };
 var curateCommand = new Command("curate", $"Fork a project into {Curator.Organization}, pick a batch of refactorings, check it on the fork's CI, and write a corpus entry.")
 {
-    upstreamOption, commitOption, workflowOption, seedOption, countOption, maxCandidatesOption, candidateTimeoutOption, selectionTimeoutOption, baselineRunsOption, riktigPyOption, corpusOption, workDirectoryOption,
+    upstreamOption, commitOption, workflowOption, seedOption, countOption, maxCandidatesOption, candidateTimeoutOption, selectionTimeoutOption, baselineRunsOption, riktigPyOption, pythonOption, corpusOption, workDirectoryOption,
 };
 curateCommand.SetAction((parseResult, cancellationToken) =>
 {
@@ -39,7 +40,7 @@ curateCommand.SetAction((parseResult, cancellationToken) =>
         parseResult.GetValue(baselineRunsOption),
         Path.GetFullPath(parseResult.GetRequiredValue(corpusOption)),
         parseResult.GetValue(workDirectoryOption) ?? Directory.CreateTempSubdirectory("riktig-fuzz-").FullName);
-    return Curate(request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), cancellationToken);
+    return Curate(request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), parseResult.GetRequiredValue(pythonOption), cancellationToken);
 });
 
 var entryOption = new Option<string>("--entry") { Description = "The corpus entry to run, such as corpus/python/owner__repo.json.", Required = true };
@@ -81,9 +82,9 @@ static int Validate(string corpusDirectory)
     return 0;
 }
 
-static async Task<int> Curate(CurationRequest request, string riktigPyPath, CancellationToken cancellationToken)
+static async Task<int> Curate(CurationRequest request, string riktigPyPath, string pythonPath, CancellationToken cancellationToken)
 {
-    var curator = new Curator(GhCli.Create(), new RiktigPyProcess(riktigPyPath), Console.Error);
+    var curator = new Curator(GhCli.Create(), new RiktigPyProcess(riktigPyPath), new RefactoringSiteFinder(pythonPath), Console.Error);
     var outcome = await curator.CurateAsync(request, cancellationToken);
     return outcome.Verdict switch
     {

@@ -6,7 +6,7 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 /// <summary>Curates one corpus entry, following "Curating an entry" in the design.</summary>
 /// <param name="log">Where progress goes.</param>
 /// <param name="delay">Waits for a time span; tests pass one that doesn't sleep. The default is <see cref="Task.Delay(TimeSpan, CancellationToken)"/>.</param>
-public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log, Func<TimeSpan, CancellationToken, Task>? delay = null)
+public class Curator(IGitHub gitHub, IRiktigPy riktigPy, RefactoringSiteFinder siteFinder, TextWriter log, Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
     /// <summary>How long to wait after forking: straight after, the runs API says the workflow is not found on the default branch.</summary>
     public static readonly TimeSpan ForkSettleTime = TimeSpan.FromSeconds(10);
@@ -66,7 +66,8 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, TextWriter log, Func<Ti
         await Git.PushTagAsync(clone, baseCommit, BaseTag, cancellationToken);
 
         var files = await WorkspaceFiles.ReadTrackedPythonFilesAsync(clone, cancellationToken);
-        var actions = await new ActionSelector(riktigPy, log).SelectAsync(clone, files, request.Seed, request.Count, request.MaxCandidates, request.CandidateTimeLimit, request.SelectionTimeLimit, cancellationToken);
+        var sites = await siteFinder.FindAsync(clone, files, cancellationToken);
+        var actions = await new ActionSelector(riktigPy, log).SelectAsync(clone, files, sites, request.Seed, request.Count, request.MaxCandidates, request.CandidateTimeLimit, request.SelectionTimeLimit, cancellationToken);
         if (actions.Count == 0)
         {
             return new CurationOutcome(CurationVerdict.Rejected, "riktig-py accepted no candidate refactorings.");

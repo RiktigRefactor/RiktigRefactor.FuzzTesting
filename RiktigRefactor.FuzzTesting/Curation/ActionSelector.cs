@@ -6,7 +6,8 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 /// <summary>Chooses a batch of refactorings that the tool accepts, from random candidates.</summary>
 public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
 {
-    /// <param name="count">How many candidates to accept before running them as a batch.</param>
+    /// <param name="sites">Where the refactorings other than rename and Extract IIFE might apply.</param>
+    /// <param name="count">How many candidates to put in the batch, shared equally among the refactorings; places that one can't fill go to the others.</param>
     /// <param name="maxCandidates">How many candidates to try at most.</param>
     /// <param name="candidateTimeLimit">How long one candidate may take; a candidate that takes longer is killed and skipped.</param>
     /// <param name="selectionTimeLimit">How long all the candidates may take together; when it is up, selection stops with the candidates accepted so far.</param>
@@ -14,6 +15,7 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
     public async Task<IReadOnlyList<RefactoringAction>> SelectAsync(
         string workspace,
         IEnumerable<PythonSourceFile> files,
+        IEnumerable<RefactoringAction> sites,
         int seed,
         int count,
         int maxCandidates,
@@ -23,15 +25,21 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
     {
         using var selectionTimeLimitSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         selectionTimeLimitSource.CancelAfter(selectionTimeLimit);
-        var accepted = new List<RefactoringAction>();
+        var generator = new CandidateGenerator(files, seed, sites);
+        var accepted = new AcceptedCandidates(generator.RefactoringsWithCandidates, count);
         var tried = 0;
         var errors = 0;
         var timedOut = 0;
-        foreach (var candidate in new CandidateGenerator(files, seed).Candidates())
+        foreach (var candidate in generator.Candidates())
         {
-            if (accepted.Count == count || tried == maxCandidates)
+            if (accepted.FillsEveryShare || tried == maxCandidates)
             {
                 break;
+            }
+
+            if (accepted.HasEnoughOf(candidate.Refactoring))
+            {
+                continue;
             }
 
             if (selectionTimeLimitSource.IsCancellationRequested)
@@ -57,9 +65,13 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
             }
         }
 
-        log.WriteLine($"Tried {tried} candidates: {accepted.Count} accepted, {errors} failed with an error, {timedOut} timed out, the rest refused.");
-        var batch = await BatchPruner.PruneAsync(riktigPy, workspace, accepted, log, cancellationToken);
+        log.WriteLine($"Tried {tried} candidates: {accepted.Total} accepted, {errors} failed with an error, {timedOut} timed out, the rest refused.");
+        var batch = await BatchPruner.PruneAsync(riktigPy, workspace, accepted.TakeBatch(), log, cancellationToken);
         log.WriteLine($"The batch has {batch.Count} actions.");
+        foreach (var refactoring in generator.RefactoringsWithCandidates)
+        {
+            log.WriteLine($"  {refactoring}: {accepted.CountOf(refactoring)} accepted, {batch.Count(action => action.Refactoring == refactoring)} in the batch");
+        }
         return batch;
     }
 

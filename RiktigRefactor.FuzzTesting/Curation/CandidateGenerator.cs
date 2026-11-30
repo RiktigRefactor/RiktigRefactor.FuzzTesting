@@ -5,8 +5,9 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>
 /// Picks random candidate refactorings in a project: renames at random names, with fresh new names,
-/// and Extract IIFE on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements.
-/// The same seed and the same files give the same candidates.
+/// Extract IIFE on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements,
+/// and the other refactorings at random places among those given. The refactorings take turns.
+/// The same seed, files and places give the same candidates.
 /// </summary>
 public class CandidateGenerator
 {
@@ -20,7 +21,9 @@ public class CandidateGenerator
     readonly List<(string File, IReadOnlyList<PythonStatement> Statements, int Index)> _extractionStarts = [];
     readonly FreshNameGenerator _freshNames;
 
-    public CandidateGenerator(IEnumerable<PythonSourceFile> files, int seed)
+    readonly SortedDictionary<string, List<RefactoringAction>> _sitesByRefactoring = new(StringComparer.Ordinal);
+
+    public CandidateGenerator(IEnumerable<PythonSourceFile> files, int seed, IEnumerable<RefactoringAction>? sites = null)
     {
         this._random = new Random(seed);
         var namesInUse = new HashSet<string>(StringComparer.Ordinal);
@@ -39,30 +42,105 @@ public class CandidateGenerator
         }
 
         this._freshNames = new FreshNameGenerator(this._random, namesInUse);
+        foreach (var group in (sites ?? []).GroupBy(site => site.Refactoring))
+        {
+            this._sitesByRefactoring[group.Key] = [.. group];
+        }
     }
 
-    /// <summary>Distinct candidates, endlessly, until <paramref name="maxConsecutiveRepeats"/> picks in a row repeat earlier ones.</summary>
-    public IEnumerable<RefactoringAction> Candidates(int maxConsecutiveRepeats = 1000)
+    /// <summary>The refactorings that there is at least one place to try.</summary>
+    public IReadOnlyList<string> RefactoringsWithCandidates
     {
-        if (this._renameTargets.Count == 0 && this._extractionStarts.Count == 0)
+        get
         {
-            yield break;
-        }
-
-        var pickedLocations = new HashSet<(string Refactoring, Location Location)>();
-        var consecutiveRepeats = 0;
-        while (consecutiveRepeats < maxConsecutiveRepeats)
-        {
-            var candidate = PickRename() ?? PickExtraction();
-            if (!pickedLocations.Add((candidate.Refactoring, candidate.Location)))
+            var refactorings = new List<string>();
+            if (this._renameTargets.Count > 0)
             {
-                consecutiveRepeats++;
-                continue;
+                refactorings.Add("rename");
             }
 
-            consecutiveRepeats = 0;
-            yield return candidate;
+            if (this._extractionStarts.Count > 0)
+            {
+                refactorings.Add("extract-iife");
+            }
+
+            refactorings.AddRange(this._sitesByRefactoring.Keys);
+            return refactorings;
         }
+    }
+
+    /// <summary>
+    /// Distinct candidates, one refactoring after another.
+    /// A refactoring drops out when its places are used up, or when <paramref name="maxConsecutiveRepeats"/> picks of it in a row repeat earlier ones.
+    /// </summary>
+    public IEnumerable<RefactoringAction> Candidates(int maxConsecutiveRepeats = 1000)
+    {
+        var pickedLocations = new HashSet<(string Refactoring, Location Location)>();
+        var unpickedSites = this._sitesByRefactoring.ToDictionary(pair => pair.Key, pair => pair.Value.ToList());
+        var remaining = RefactoringsWithCandidates.ToList();
+        while (remaining.Count > 0)
+        {
+            foreach (var refactoring in remaining.ToList())
+            {
+                var candidate = PickUnpicked(refactoring, unpickedSites, pickedLocations, maxConsecutiveRepeats);
+                if (candidate is null)
+                {
+                    remaining.Remove(refactoring);
+                    continue;
+                }
+
+                yield return candidate;
+            }
+        }
+    }
+
+    RefactoringAction? PickUnpicked(string refactoring, Dictionary<string, List<RefactoringAction>> unpickedSites, HashSet<(string Refactoring, Location Location)> pickedLocations, int maxConsecutiveRepeats)
+    {
+        for (var repeats = 0; repeats < maxConsecutiveRepeats; repeats++)
+        {
+            if (unpickedSites.TryGetValue(refactoring, out var sites))
+            {
+                return TakeSite(sites);
+            }
+
+            var candidate = refactoring == "rename" ? PickRename() : PickExtraction();
+            if (pickedLocations.Add((candidate.Refactoring, candidate.Location)))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    RefactoringAction? TakeSite(List<RefactoringAction> sites)
+    {
+        if (sites.Count == 0)
+        {
+            return null;
+        }
+
+        var index = this._random.Next(sites.Count);
+        var site = sites[index];
+        sites.RemoveAt(index);
+        return WithFreshNames(site);
+    }
+
+    /// <summary>The site with each name option that it leaves null filled in.</summary>
+    RefactoringAction WithFreshNames(RefactoringAction site)
+    {
+        var options = site.Options.DeepClone().AsObject();
+        if (options.ContainsKey("newName"))
+        {
+            options["newName"] = this._freshNames.NewNameFor("value");
+        }
+
+        if (options.ContainsKey("name"))
+        {
+            options["name"] = this._freshNames.NewNameFor("VALUE");
+        }
+
+        return site with { Options = options };
     }
 
     /// <summary>Whether the name is not a special name like <c>__init__</c>, whose renames are refused.</summary>
@@ -119,15 +197,8 @@ public class CandidateGenerator
         return new Location(file, statements[startIndex].Start, statements[lastIndex].End);
     }
 
-    /// <summary>A rename half of the time, or always when there is nothing to extract; otherwise null.</summary>
-    RefactoringAction? PickRename()
+    RefactoringAction PickRename()
     {
-        var wantsRename = this._extractionStarts.Count == 0 || (this._renameTargets.Count > 0 && this._random.Next(2) == 0);
-        if (!wantsRename)
-        {
-            return null;
-        }
-
         var (file, identifier) = this._renameTargets[this._random.Next(this._renameTargets.Count)];
         var newName = this._freshNames.NewNameFor(identifier.Name);
         return new RefactoringAction("rename", new Location(file, identifier.Start, identifier.Start), new JsonObject { ["newName"] = newName });

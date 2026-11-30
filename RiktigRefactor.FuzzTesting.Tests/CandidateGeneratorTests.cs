@@ -1,4 +1,5 @@
-﻿using RiktigRefactor.FuzzTesting.Corpus;
+﻿using System.Text.Json.Nodes;
+using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
@@ -88,6 +89,18 @@ public class CandidateGeneratorTests
         Assert.Contains((new Position(4, 1), new Position(7, 25)), extractionRanges);
         Assert.DoesNotContain(extractionRanges, range => range.Start == new Position(11, 9));
         Assert.DoesNotContain(extractionRanges, range => range.Start == new Position(5, 1));
+    }
+
+    [Fact]
+    public void RefactoringsTakeTurnsAndGetFreshNames()
+    {
+        var location = new Location("main.py", new Position(1, 1), new Position(1, 2));
+        var site = new RefactoringAction("extract-constant", location, new JsonObject { ["name"] = null });
+
+        var candidates = new CandidateGenerator(Files, seed: 1, [site]).Candidates().Take(6).ToList();
+
+        Assert.Equal(["rename", "extract-iife", "extract-constant", "rename", "extract-iife", "rename"], candidates.Select(candidate => candidate.Refactoring));
+        Assert.Matches("^[A-Z_0-9]+$", (string)candidates[2].Options["name"]!);
     }
 
     [Fact]
