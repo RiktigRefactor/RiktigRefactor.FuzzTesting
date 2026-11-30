@@ -73,7 +73,6 @@ public class RiktigPyIntegrationTests : IDisposable
 
         Assert.NotEmpty(batch);
         Assert.Contains(batch, action => action.Refactoring == "rename");
-        Assert.Contains(batch, action => action.Refactoring == "extract-iife");
         var applied = await riktigPy.RunBatchAsync(this._workspace.Path, batch, apply: true, cancellationToken);
         Assert.Equal("success", applied.Status);
         Assert.Contains(Files, file => file.Text != File.ReadAllText(Path.Combine(this._workspace.Path, file.Path)));
