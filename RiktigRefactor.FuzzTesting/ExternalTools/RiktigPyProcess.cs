@@ -12,7 +12,7 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
         ProcessResult result;
         try
         {
-            result = await ProcessRunner.RunAsync(executablePath, SingleCommandArguments(workspace, action), timeLimit: timeLimit, cancellationToken: cancellationToken);
+            result = await RunBatchProcessAsync(workspace, [action], apply: false, timeLimit, cancellationToken);
         }
         catch (TimeoutException)
         {
@@ -29,6 +29,17 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
 
     public async Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
     {
+        var result = await RunBatchProcessAsync(workspace, actions, apply, timeLimit: null, cancellationToken);
+        if (result.ExitCode is not (0 or 1))
+        {
+            throw new RiktigPyException($"riktig-py batch exited with {result.ExitCode}: {result.StandardError}{result.StandardOutput}");
+        }
+
+        return ParseBatchResult(result.StandardOutput);
+    }
+
+    async Task<ProcessResult> RunBatchProcessAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, TimeSpan? timeLimit, CancellationToken cancellationToken)
+    {
         var actionsFile = Path.GetTempFileName();
         try
         {
@@ -39,29 +50,12 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
                 arguments.Add("--apply");
             }
 
-            var result = await ProcessRunner.RunAsync(executablePath, arguments, cancellationToken: cancellationToken);
-            if (result.ExitCode is not (0 or 1))
-            {
-                throw new RiktigPyException($"riktig-py batch exited with {result.ExitCode}: {result.StandardError}{result.StandardOutput}");
-            }
-
-            return ParseBatchResult(result.StandardOutput);
+            return await ProcessRunner.RunAsync(executablePath, arguments, timeLimit: timeLimit, cancellationToken: cancellationToken);
         }
         finally
         {
             File.Delete(actionsFile);
         }
-    }
-
-    public static IReadOnlyList<string> SingleCommandArguments(string workspace, RefactoringAction action)
-    {
-        IReadOnlyList<string> refactoringArguments = action.Refactoring switch
-        {
-            "rename" => ["--at", Format(action.Location.Start), "--new-name", (string?)action.Options["newName"] ?? throw new ArgumentException("A rename needs a newName.", nameof(action))],
-            "extract-iife" => ["--range", $"{Format(action.Location.Start)}-{Format(action.Location.End)}"],
-            _ => throw new ArgumentException($"Unknown refactoring '{action.Refactoring}'.", nameof(action)),
-        };
-        return [action.Refactoring, "--workspace", workspace, "--file", action.Location.File, .. refactoringArguments, "--json"];
     }
 
     public static BatchResult ParseBatchResult(string json)
@@ -89,6 +83,4 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
         var conflictsWith = result["conflictsWith"]?.AsArray().Select(line => (int)line!).ToList() ?? [];
         return new BatchActionResult((int)result["line"]!, (string)result["status"]!, reasons, conflictsWith);
     }
-
-    static string Format(Position position) => $"{position.Line}:{position.Column}";
 }

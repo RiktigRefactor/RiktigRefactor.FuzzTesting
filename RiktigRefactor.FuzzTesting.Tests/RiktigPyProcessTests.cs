@@ -1,31 +1,9 @@
-﻿using System.Text.Json.Nodes;
-using RiktigRefactor.FuzzTesting.Corpus;
-using RiktigRefactor.FuzzTesting.ExternalTools;
+﻿using RiktigRefactor.FuzzTesting.ExternalTools;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 
 public class RiktigPyProcessTests
 {
-    [Fact]
-    public void BuildsARenameCommand()
-    {
-        var rename = new RefactoringAction("rename", new Location("src/order.py", new Position(12, 5), new Position(12, 5)), new JsonObject { ["newName"] = "count" });
-
-        Assert.Equal(
-            ["rename", "--workspace", "ws", "--file", "src/order.py", "--at", "12:5", "--new-name", "count", "--json"],
-            RiktigPyProcess.SingleCommandArguments("ws", rename));
-    }
-
-    [Fact]
-    public void BuildsAnExtractIifeCommand()
-    {
-        var extraction = new RefactoringAction("extract-iife", new Location("src/order.py", new Position(12, 5), new Position(14, 20)), []);
-
-        Assert.Equal(
-            ["extract-iife", "--workspace", "ws", "--file", "src/order.py", "--range", "12:5-14:20", "--json"],
-            RiktigPyProcess.SingleCommandArguments("ws", extraction));
-    }
-
     [Fact]
     public void ParsesABatchResult()
     {
