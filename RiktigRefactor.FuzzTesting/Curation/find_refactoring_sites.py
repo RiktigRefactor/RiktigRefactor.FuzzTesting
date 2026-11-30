@@ -221,20 +221,38 @@ def extract_generator_sites(source):
                     yield source.over("extract-generator", statement, {})
 
 
+def statement_blocks(tree):
+    """Each node that holds a list of statements, with that list."""
+    for node in ast.walk(tree):
+        for _, value in ast.iter_fields(node):
+            if isinstance(value, list) and value and isinstance(value[0], ast.stmt):
+                yield node, value
+
+
+def last_statements_inside_with_blocks(statement):
+    """The last statement of a `with` body, and of any `with` that is last in it."""
+    while isinstance(statement, (ast.With, ast.AsyncWith)):
+        statement = statement.body[-1]
+        yield statement
+
+
 def introduce_guard_clause_sites(source):
-    """Each if that one of the three forms might apply to."""
-    for node in ast.walk(source.tree):
-        if not isinstance(node, (*FUNCTIONS, ast.For, ast.AsyncFor, ast.While)):
-            continue
-        for block in (node.body, getattr(node, "orelse", [])):
-            for index, statement in enumerate(block):
-                if not isinstance(statement, ast.If):
-                    continue
-                is_last_without_else = index == len(block) - 1 and not statement.orelse and block is node.body
-                branch_ends_with_jump = statement.orelse and (
-                    isinstance(statement.body[-1], JUMPS) or isinstance(statement.orelse[-1], JUMPS)
-                )
-                if is_last_without_else or branch_ends_with_jump:
+    """Each if that one of the forms might apply to."""
+    for node, block in statement_blocks(source.tree):
+        ends_function_or_iteration = isinstance(node, (*FUNCTIONS, ast.For, ast.AsyncFor, ast.While)) and block is node.body
+        for index, statement in enumerate(block):
+            if not isinstance(statement, ast.If):
+                continue
+            is_last_without_else = index == len(block) - 1 and not statement.orelse and ends_function_or_iteration
+            is_followed_by_jump = not statement.orelse and index + 1 < len(block) and isinstance(block[index + 1], JUMPS)
+            branch_ends_with_jump = statement.orelse and (
+                isinstance(statement.body[-1], JUMPS) or isinstance(statement.orelse[-1], JUMPS)
+            )
+            if is_last_without_else or is_followed_by_jump or branch_ends_with_jump:
+                yield source.at_cursor("introduce-guard-clause", source.start_of(statement))
+        if ends_function_or_iteration:
+            for statement in last_statements_inside_with_blocks(block[-1]):
+                if isinstance(statement, ast.If) and not statement.orelse:
                     yield source.at_cursor("introduce-guard-clause", source.start_of(statement))
 
 
