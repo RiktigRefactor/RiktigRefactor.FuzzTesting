@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.ExternalTools;
 

@@ -1,4 +1,4 @@
-namespace RiktigRefactor.FuzzTesting.Curation;
+﻿namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>
 /// The refactorings of riktig-py that curation does not try, each with the reason.
