@@ -338,8 +338,11 @@ def is_plain_staticmethod(member):
     )
 
 
-def move_static_member_sites(source):
-    """Static methods and literal class attributes, to each module-level class of the file defined before their class."""
+def move_static_member_sites(source, classes_of_other_modules):
+    """
+    Static methods and literal class attributes, to each module-level class of the file defined before their class,
+    and to each module-level class of another module, where the move may need to change imports.
+    """
     classes = top_level_classes(source)
     for index, source_class in enumerate(classes):
         for member in source_class.body:
@@ -351,6 +354,8 @@ def move_static_member_sites(source):
                 continue
             for target_class in classes[:index]:
                 yield source.at_cursor("move-static-member", position, {"target": target_class.name})
+            for qualified_name in classes_of_other_modules:
+                yield source.at_cursor("move-static-member", position, {"target": qualified_name, "allowImportChanges": True})
 
 
 def read_sources(workspace, paths):
@@ -375,6 +380,12 @@ def find_sites(sources):
                 if passes_self_first(node):
                     names_called_with_self.add(called_name(node))
     for source in sources:
+        classes_of_other_modules = [
+            f"{module_name_of(other.path)}.{node.name}"
+            for other in sources
+            if other.path != source.path and module_name_of(other.path)
+            for node in top_level_classes(other)
+        ]
         yield from return_from_each_branch_sites(source, source.tree)
         yield from unroll_loop_sites(source, source.tree)
         yield from function_sites(source, names_called_with_literals, names_called_with_self)
@@ -387,7 +398,7 @@ def find_sites(sources):
         yield from extract_object_from_arguments_sites(source)
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
-        yield from move_static_member_sites(source)
+        yield from move_static_member_sites(source, classes_of_other_modules)
 
 
 def main():

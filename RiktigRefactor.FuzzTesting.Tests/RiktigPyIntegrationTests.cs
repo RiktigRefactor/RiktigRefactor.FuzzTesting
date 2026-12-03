@@ -160,6 +160,10 @@ public class RiktigPyIntegrationTests : IDisposable
             """),
         new("units.py", """
             SCALE = 1
+
+
+            class Limits:
+                MAXIMUM = 10
             """),
         new("main.py", """
             from shapes import (
@@ -246,6 +250,22 @@ public class RiktigPyIntegrationTests : IDisposable
         Assert.Equal("success", applied.Status);
         Assert.Contains(Files, file => file.Text != File.ReadAllText(Path.Combine(this._workspace.Path, file.Path)));
         await AssertTheProgramStillWorks(cancellationToken);
+    }
+
+    [Fact]
+    public async Task RiktigPyAcceptsMovingAStaticMemberToAClassOfAnotherFile()
+    {
+        var riktigPy = RepositoryPaths.SiblingRiktigPy;
+        if (riktigPy is null)
+        {
+            Assert.Skip("riktig-py is not built in a sibling RiktigRefactor.Python clone.");
+        }
+
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var sites = await new RefactoringSiteFinder("python").FindAsync(this._workspace.Path, Files, cancellationToken);
+        var toAnotherFile = sites.Where(site => site.Refactoring == "move-static-member" && site.Options["target"]?.ToString() == "units.Limits");
+
+        Assert.True(await IsAnyAccepted(new RiktigPyProcess(riktigPy), toAnotherFile, cancellationToken), "riktig-py accepts no move to units.Limits.");
     }
 
     /// <summary>
