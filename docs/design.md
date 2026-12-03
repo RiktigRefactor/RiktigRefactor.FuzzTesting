@@ -65,7 +65,7 @@ A good project:
 `riktig-fuzz curate` does every step but the first:
 
 ```shell
-riktig-fuzz curate --upstream example/project --commit <40-character SHA> --workflow riktig-fuzz.yml --seed 1234 --riktig-py path/to/riktig-py [--count 36] [--python python] [--corpus corpus]
+riktig-fuzz curate --upstream example/project --commit <40-character SHA> --workflow riktig-fuzz.yml --seed 1234 --riktig-py path/to/riktig-py [--count-per-refactoring 100] [--python python] [--corpus corpus]
 ```
 
 1. Write `riktig-fuzz.yml` by hand from the project's CI: only the build and test jobs, triggered by `push` and `workflow_dispatch`.
@@ -82,7 +82,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
    For every other refactoring, `find_refactoring_sites.py` parses the files with `--python` and lists the places where it is likely to be accepted.
    Every refactoring in `riktig-py`'s registry (`riktigrefactor.refactorings`) has places there, unless `RefactoringsNotFuzzed.cs` gives a reason not to try it; an integration test fails otherwise.
    The refactorings take turns, and the same seed and the same files give the same candidates.
-1. Try each candidate alone with `riktig-py`, as a batch of one, and keep the accepted ones, until every refactoring that has candidates has an equal share of the target size (`--count`) or `--max-candidates` have been tried.
+1. Try each candidate alone with `riktig-py`, as a batch of one, and keep the accepted ones, until every refactoring that has candidates has `--count-per-refactoring` accepted candidates or `--max-candidates` have been tried.
    The batch takes one accepted candidate of each refactoring in turn, so places that one refactoring can't fill go to the others.
    Each candidate gets `--candidate-timeout` seconds (default 60); a candidate that runs longer is killed, with its whole process tree, then logged and skipped as if refused.
    Selection as a whole gets `--selection-timeout` seconds (default 1800); when that is up, curation goes on with the candidates accepted so far.

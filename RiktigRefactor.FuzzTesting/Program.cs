@@ -12,8 +12,8 @@ var upstreamOption = new Option<string>("--upstream") { Description = "The upstr
 var commitOption = new Option<string>("--commit") { Description = "The full SHA of the upstream commit to curate.", Required = true };
 var workflowOption = new Option<string>("--workflow") { Description = $"The hand-trimmed workflow file, which becomes {Curator.WorkflowFileName} on the fork.", Required = true };
 var seedOption = new Option<int>("--seed") { Description = "The seed for picking candidate refactorings; record it to reproduce the entry.", Required = true };
-var countOption = new Option<int>("--count") { Description = "How many accepted candidates to put in the batch, before dropping conflicts.", DefaultValueFactory = _ => 36 };
-var maxCandidatesOption = new Option<int?>("--max-candidates") { Description = "How many candidates to try at most. The default is 25 times --count." };
+var countPerRefactoringOption = new Option<int>("--count-per-refactoring") { Description = "How many accepted candidates of each refactoring to put in the batch, before dropping conflicts.", DefaultValueFactory = _ => 100 };
+var maxCandidatesOption = new Option<int?>("--max-candidates") { Description = "How many candidates to try at most. The default is 25 times the batch size." };
 var candidateTimeoutOption = new Option<int>("--candidate-timeout") { Description = "How many seconds riktig-py may take on one candidate; a candidate that takes longer is killed and skipped.", DefaultValueFactory = _ => 60 };
 var selectionTimeoutOption = new Option<int>("--selection-timeout") { Description = "How many seconds selecting candidates may take in all; when it is up, the candidates accepted so far are used.", DefaultValueFactory = _ => 1800 };
 var baselineRunsOption = new Option<int>("--baseline-runs") { Description = "How many times the workflow must pass on the base commit.", DefaultValueFactory = _ => 3 };
@@ -23,18 +23,17 @@ var corpusOption = new Option<string>("--corpus") { Description = "The corpus di
 var workDirectoryOption = new Option<string?>("--work-directory") { Description = "Where to clone the fork. The default is a new temporary directory." };
 var curateCommand = new Command("curate", $"Fork a project into {Curator.Organization}, pick a batch of refactorings, check it on the fork's CI, and write a corpus entry.")
 {
-    upstreamOption, commitOption, workflowOption, seedOption, countOption, maxCandidatesOption, candidateTimeoutOption, selectionTimeoutOption, baselineRunsOption, riktigPyOption, pythonOption, corpusOption, workDirectoryOption,
+    upstreamOption, commitOption, workflowOption, seedOption, countPerRefactoringOption, maxCandidatesOption, candidateTimeoutOption, selectionTimeoutOption, baselineRunsOption, riktigPyOption, pythonOption, corpusOption, workDirectoryOption,
 };
 curateCommand.SetAction((parseResult, cancellationToken) =>
 {
-    var count = parseResult.GetValue(countOption);
     var request = new CurationRequest(
         parseResult.GetRequiredValue(upstreamOption),
         parseResult.GetRequiredValue(commitOption),
         Path.GetFullPath(parseResult.GetRequiredValue(workflowOption)),
         parseResult.GetValue(seedOption),
-        count,
-        parseResult.GetValue(maxCandidatesOption) ?? (count * 25),
+        parseResult.GetValue(countPerRefactoringOption),
+        parseResult.GetValue(maxCandidatesOption),
         TimeSpan.FromSeconds(parseResult.GetValue(candidateTimeoutOption)),
         TimeSpan.FromSeconds(parseResult.GetValue(selectionTimeoutOption)),
         parseResult.GetValue(baselineRunsOption),

@@ -67,7 +67,7 @@ public class Curator(IGitHub gitHub, IRiktigPy riktigPy, RefactoringSiteFinder s
 
         var files = await WorkspaceFiles.ReadTrackedPythonFilesAsync(clone, cancellationToken);
         var sites = await siteFinder.FindAsync(clone, files, cancellationToken);
-        var actions = await new ActionSelector(riktigPy, log).SelectAsync(clone, files, sites, request.Seed, request.Count, request.MaxCandidates, request.CandidateTimeLimit, request.SelectionTimeLimit, cancellationToken);
+        var actions = await new ActionSelector(riktigPy, log).SelectAsync(clone, files, sites, request.Seed, request.CountPerRefactoring, request.MaxCandidates, request.CandidateTimeLimit, request.SelectionTimeLimit, cancellationToken);
         if (actions.Count == 0)
         {
             return new CurationOutcome(CurationVerdict.Rejected, "riktig-py accepted no candidate refactorings.");

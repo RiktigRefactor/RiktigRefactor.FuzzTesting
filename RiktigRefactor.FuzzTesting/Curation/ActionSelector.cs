@@ -7,8 +7,8 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
 {
     /// <param name="sites">Where the refactorings other than rename and Extract IIFE might apply.</param>
-    /// <param name="count">How many candidates to put in the batch, shared equally among the refactorings; places that one can't fill go to the others.</param>
-    /// <param name="maxCandidates">How many candidates to try at most.</param>
+    /// <param name="countPerRefactoring">How many candidates of each refactoring to put in the batch; places that one can't fill go to the others.</param>
+    /// <param name="maxCandidates">How many candidates to try at most; by default, 25 times the batch size.</param>
     /// <param name="candidateTimeLimit">How long one candidate may take; a candidate that takes longer is killed and skipped.</param>
     /// <param name="selectionTimeLimit">How long all the candidates may take together; when it is up, selection stops with the candidates accepted so far.</param>
     /// <returns>The actions that the tool accepts together as one batch.</returns>
@@ -17,8 +17,8 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
         IEnumerable<PythonSourceFile> files,
         IEnumerable<RefactoringAction> sites,
         int seed,
-        int count,
-        int maxCandidates,
+        int countPerRefactoring,
+        int? maxCandidates,
         TimeSpan candidateTimeLimit,
         TimeSpan selectionTimeLimit,
         CancellationToken cancellationToken)
@@ -26,13 +26,15 @@ public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
         using var selectionTimeLimitSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         selectionTimeLimitSource.CancelAfter(selectionTimeLimit);
         var generator = new CandidateGenerator(files, seed, sites);
-        var accepted = new AcceptedCandidates(generator.RefactoringsWithCandidates, count);
+        var batchSize = countPerRefactoring * generator.RefactoringsWithCandidates.Count;
+        var accepted = new AcceptedCandidates(generator.RefactoringsWithCandidates, batchSize);
+        var candidateLimit = maxCandidates ?? (batchSize * 25);
         var tried = 0;
         var errors = 0;
         var timedOut = 0;
         foreach (var candidate in generator.Candidates())
         {
-            if (accepted.FillsEveryShare || tried == maxCandidates)
+            if (accepted.FillsEveryShare || tried == candidateLimit)
             {
                 break;
             }

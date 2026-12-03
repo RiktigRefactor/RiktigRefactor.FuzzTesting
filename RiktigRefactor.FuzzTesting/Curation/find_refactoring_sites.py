@@ -317,6 +317,42 @@ def move_to_module_sites(source, workspace_modules):
             yield source.at_cursor("move-to-module", source.name_of_definition(function), {"target": target})
 
 
+def top_level_classes(source):
+    return [node for node in source.tree.body if isinstance(node, ast.ClassDef)]
+
+
+def make_method_static_sites(source):
+    """Methods with a receiver and no decorator, in module-level classes."""
+    for class_node in top_level_classes(source):
+        for member in class_node.body:
+            if isinstance(member, FUNCTIONS) and not member.decorator_list and member.args.args:
+                yield source.at_cursor("make-method-static", source.name_of_definition(member))
+
+
+def is_plain_staticmethod(member):
+    return (
+        isinstance(member, FUNCTIONS)
+        and len(member.decorator_list) == 1
+        and isinstance(member.decorator_list[0], ast.Name)
+        and member.decorator_list[0].id == "staticmethod"
+    )
+
+
+def move_static_member_sites(source):
+    """Static methods and literal class attributes, to each module-level class of the file defined before their class."""
+    classes = top_level_classes(source)
+    for index, source_class in enumerate(classes):
+        for member in source_class.body:
+            if is_plain_staticmethod(member):
+                position = source.name_of_definition(member)
+            elif single_name_target(member) is not None and isinstance(member.value, ast.Constant):
+                position = source.start_of(member.targets[0])
+            else:
+                continue
+            for target_class in classes[:index]:
+                yield source.at_cursor("move-static-member", position, {"target": target_class.name})
+
+
 def read_sources(workspace, paths):
     for path in paths:
         try:
@@ -350,6 +386,8 @@ def find_sites(sources):
         yield from replace_duplicate_function_sites(source)
         yield from extract_object_from_arguments_sites(source)
         yield from move_to_module_sites(source, workspace_modules)
+        yield from make_method_static_sites(source)
+        yield from move_static_member_sites(source)
 
 
 def main():

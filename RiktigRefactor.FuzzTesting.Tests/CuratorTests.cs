@@ -208,7 +208,7 @@ public class CuratorTests : IDisposable
             this._upstreamCommit,
             $"{this._directory.Path}/riktig-fuzz.yml",
             Seed: 1,
-            Count: 3,
+            CountPerRefactoring: 2,
             MaxCandidates: 50,
             CandidateTimeLimit: TimeSpan.FromSeconds(60),
             SelectionTimeLimit: TimeSpan.FromHours(1),

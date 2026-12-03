@@ -127,6 +127,36 @@ public class RiktigPyIntegrationTests : IDisposable
 
             def scaled(number):
                 return number * units.SCALE
+
+
+            class Settings:
+                RATE = 2
+
+
+            class Doubler:
+                LIMIT = 5
+
+                @staticmethod
+                def double(number):
+                    return number * 2
+
+                def triple(self, number):
+                    return Doubler.double(number) + number
+
+
+            class Counter:
+                def __init__(self):
+                    self.count = 0
+
+                def step(self):
+                    return self.count + 1
+
+                def advance(self):
+                    return self.step()
+
+
+            def doubled_count():
+                return Doubler.double(Counter().advance()) + Doubler().triple(1)
             """),
         new("units.py", """
             SCALE = 1
@@ -138,6 +168,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 area,
                 clamp,
                 count_up,
+                doubled_count,
                 countdown,
                 half_area,
                 nine,
@@ -168,6 +199,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert order_total() == 6
                 assert half_area(2, 3) == 3
                 assert scaled(4) == 4
+                assert doubled_count() == 5
 
 
             check()
@@ -199,7 +231,7 @@ public class RiktigPyIntegrationTests : IDisposable
 
         var sites = await new RefactoringSiteFinder("python").FindAsync(this._workspace.Path, Files, cancellationToken);
 
-        var batch = await new ActionSelector(riktigPy, log).SelectAsync(this._workspace.Path, Files, sites, seed: 1, count: 36, maxCandidates: 400, TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(10), cancellationToken);
+        var batch = await new ActionSelector(riktigPy, log).SelectAsync(this._workspace.Path, Files, sites, seed: 1, countPerRefactoring: 100, maxCandidates: 400, TimeSpan.FromSeconds(60), TimeSpan.FromMinutes(10), cancellationToken);
         TestContext.Current.TestOutputHelper?.WriteLine(log.ToString());
 
         Assert.NotEmpty(batch);
