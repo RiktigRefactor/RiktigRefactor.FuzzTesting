@@ -44,7 +44,7 @@ public class RiktigPyProcess(string executablePath) : IRiktigPy
         try
         {
             await File.WriteAllLinesAsync(actionsFile, actions.Select(action => JsonSerializer.Serialize(action, CorpusJson.Options)), cancellationToken);
-            List<string> arguments = ["batch", "--workspace", workspace, actionsFile, "--json"];
+            List<string> arguments = ["batch", "--workspace", workspace, actionsFile, "--json", "--experimental"];
             if (apply)
             {
                 arguments.Add("--apply");

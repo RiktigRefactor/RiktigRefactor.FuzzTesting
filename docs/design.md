@@ -87,7 +87,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
    Each candidate gets `--candidate-timeout` seconds (default 60); a candidate that runs longer is killed, with its whole process tree, then logged and skipped as if refused.
    Selection as a whole gets `--selection-timeout` seconds (default 1800); when that is up, curation goes on with the candidates accepted so far.
    Projects with huge generated files, such as the tables in `kjd/idna`, otherwise make selection run for half an hour or more.
-1. Run `riktig-py batch --json` on the whole batch.
+1. Run `riktig-py batch --json --experimental` on the whole batch.
    Drop every action it refuses, using `conflictsWith` to see which actions conflicted, and repeat until the batch is accepted with `status` `success`.
    If no action is left, the project is rejected.
 1. Apply the batch, commit, push to `riktig-fuzz/curation/refactored`, and wait for the workflow's run.
@@ -114,7 +114,7 @@ riktig-fuzz run --entry corpus/python/<owner>__<repo>.json --riktig-py path/to/r
 
 1. Clone the fork into the work directory, after deleting a clone that an earlier attempt left there, and check out `baseCommit`.
 1. Push `baseCommit` to the branch `riktig-fuzz/<run id>/baseline`.
-1. Run `riktig-py batch --json --apply` on the entry's actions, as one atomic batch.
+1. Run `riktig-py batch --json --experimental --apply` on the entry's actions, as one atomic batch.
 1. If the batch is accepted, commit the edits, with the same fixed author as curation and the date of `baseCommit`, and push to `riktig-fuzz/<run id>/refactored`.
 1. Wait for the fork's workflow to finish on the baseline branch, then on the refactored branch, unless the verdict is already known.
 1. Delete both branches, however the run ends, even when it fails or is cancelled.
