@@ -4,7 +4,7 @@ using RiktigRefactor.FuzzTesting.ExternalTools;
 
 namespace RiktigRefactor.FuzzTesting.Curation;
 
-/// <summary>Finds the places where refactorings other than rename and Extract IIFE might be accepted, by parsing the files with Python.</summary>
+/// <summary>Finds the places where refactorings other than rename and Extract Non-capturing Lambda / IIFE might be accepted, by parsing the files with Python.</summary>
 public class RefactoringSiteFinder(string pythonPath)
 {
     const string ScriptName = "find_refactoring_sites.py";

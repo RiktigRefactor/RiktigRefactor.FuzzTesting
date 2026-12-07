@@ -2,7 +2,7 @@
 
 Usage: python find_refactoring_sites.py <workspace> <file listing one relative path per line>
 
-The places are only likely ones: riktig-py decides. Rename and Extract IIFE are picked elsewhere.
+The places are only likely ones: riktig-py decides. Rename and Extract Non-capturing Lambda / IIFE are picked elsewhere.
 Every other refactoring of riktig-py needs places here, or a reason in RefactoringsNotFuzzed.cs; a test checks.
 A name option that is null is for the caller to fill in with a fresh name.
 """

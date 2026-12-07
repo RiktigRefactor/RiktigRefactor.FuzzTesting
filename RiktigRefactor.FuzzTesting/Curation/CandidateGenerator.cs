@@ -5,7 +5,7 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>
 /// Picks random candidate refactorings in a project: renames at random names, with fresh new names,
-/// Extract IIFE on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements,
+/// Extract Non-capturing Lambda / IIFE on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements,
 /// and the other refactorings at random places among those given. The refactorings take turns.
 /// The same seed, files and places give the same candidates.
 /// </summary>

@@ -6,7 +6,7 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 /// <summary>Chooses a batch of refactorings that the tool accepts, from random candidates.</summary>
 public class ActionSelector(IRiktigPy riktigPy, TextWriter log)
 {
-    /// <param name="sites">Where the refactorings other than rename and Extract IIFE might apply.</param>
+    /// <param name="sites">Where the refactorings other than rename and Extract Non-capturing Lambda / IIFE might apply.</param>
     /// <param name="countPerRefactoring">How many candidates of each refactoring to put in the batch; places that one can't fill go to the others.</param>
     /// <param name="maxCandidates">How many candidates to try at most; by default, 25 times the batch size.</param>
     /// <param name="candidateTimeLimit">How long one candidate may take; a candidate that takes longer is killed and skipped.</param>

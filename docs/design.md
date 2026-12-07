@@ -78,7 +78,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
 1. Push `baseCommit` to the branches `riktig-fuzz/curation/baseline-1` to `-3`, and wait for the workflow's push run on each.
    Every run must pass every job, or the project is rejected.
 1. Tag `baseCommit` as `riktig-fuzz/base`, and push the tag.
-1. Pick candidate refactorings at random from the seed, in the tracked `*.py` files that `riktig-py` sees: random names (outside comments and strings, and not keywords) for rename, with random fresh new names in the old name's style, and random runs of 1 to 3 sibling statements for Extract IIFE.
+1. Pick candidate refactorings at random from the seed, in the tracked `*.py` files that `riktig-py` sees: random names (outside comments and strings, and not keywords) for rename, with random fresh new names in the old name's style, and random runs of 1 to 3 sibling statements for Extract Non-capturing Lambda / IIFE.
    For every other refactoring, `find_refactoring_sites.py` parses the files with `--python` and lists the places where it is likely to be accepted.
    Every refactoring in `riktig-py`'s registry (`riktigrefactor.refactorings`) has places there, unless `RefactoringsNotFuzzed.cs` gives a reason not to try it; an integration test fails otherwise.
    The refactorings take turns, and the same seed and the same files give the same candidates.
