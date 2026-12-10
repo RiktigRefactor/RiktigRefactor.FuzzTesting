@@ -14,7 +14,7 @@ For example, `^ F` adds a feature users can see, and `. r` is a refactoring.
 This project uses these [extension intentions](https://github.com/RefactoringCombos/ArlosCommitNotation/blob/main/Extension%20Intentions.md):
 
 | Prefix | Name | Intention |
-|---|---|---|
+| --- | --- | --- |
 | `t` | Test-only | Change automated tests without changing product code, such as adding an edge-case test. |
 | `a` | Auto | Automatic formatting, code generation, or similar tasks. |
 | `e` | Environment | Development setup and tooling changes that don't affect program behavior, such as CI, linting, and dependency-update configuration. |

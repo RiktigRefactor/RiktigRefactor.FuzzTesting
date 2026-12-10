@@ -6,8 +6,5 @@ namespace RiktigRefactor.FuzzTesting.Corpus;
 public record RefactoringAction(string Refactoring, Location Location, JsonObject Options)
 {
     /// <returns>The refactoring and its location, such as <c>rename pkg/a.py 3:5-3:5</c>.</returns>
-    public string Describe()
-    {
-        return $"{Refactoring} {Location.File} {Location.Start.Line}:{Location.Start.Column}-{Location.End.Line}:{Location.End.Column}";
-    }
+    public string Describe() => $"{Refactoring} {Location.File} {Location.Start.Line}:{Location.Start.Column}-{Location.End.Line}:{Location.End.Column}";
 }

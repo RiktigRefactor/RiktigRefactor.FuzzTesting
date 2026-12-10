@@ -44,10 +44,7 @@ public class CandidateGeneratorTests
     }
 
     [Fact]
-    public void AnotherSeedGivesOtherCandidates()
-    {
-        Assert.NotEqual(Take(new CandidateGenerator(Files, seed: 1), 30), Take(new CandidateGenerator(Files, seed: 2), 30));
-    }
+    public void AnotherSeedGivesOtherCandidates() => Assert.NotEqual(Take(new CandidateGenerator(Files, seed: 1), 30), Take(new CandidateGenerator(Files, seed: 2), 30));
 
     [Fact]
     public void PicksBothRefactorings()
@@ -115,10 +112,7 @@ public class CandidateGeneratorTests
     }
 
     [Fact]
-    public void GivesNoCandidatesForAFileWithNoCode()
-    {
-        Assert.Empty(new CandidateGenerator([new PythonSourceFile("empty.py", "# nothing\n")], seed: 1).Candidates());
-    }
+    public void GivesNoCandidatesForAFileWithNoCode() => Assert.Empty(new CandidateGenerator([new PythonSourceFile("empty.py", "# nothing\n")], seed: 1).Candidates());
 
     [Fact]
     public void StopsWhenTheCandidatesRunOut()
@@ -128,8 +122,5 @@ public class CandidateGeneratorTests
         Assert.Equal(2, candidates.Count);
     }
 
-    static List<string> Take(CandidateGenerator generator, int count)
-    {
-        return [.. generator.Candidates().Take(count).Select(candidate => System.Text.Json.JsonSerializer.Serialize(candidate))];
-    }
+    static List<string> Take(CandidateGenerator generator, int count) => [.. generator.Candidates().Take(count).Select(candidate => System.Text.Json.JsonSerializer.Serialize(candidate))];
 }

@@ -127,7 +127,7 @@ It may only have letters, digits, `.`, `_` and `-`.
 ### Verdicts
 
 | Baseline | Batch | Refactored CI | Verdict | Exit code |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Fails | — | — | **Stale**: the environment changed under the pinned commit; recurate the entry | 3 |
 | Passes | Any action is refused or conflicts | — | **Fail: newly refused** | 1 |
 | Passes | The tool errors or crashes | — | **Fail: tool error** | 1 |

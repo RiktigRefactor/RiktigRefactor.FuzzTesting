@@ -6,10 +6,7 @@ public static class Git
     const string CommitterName = "riktig-fuzz";
     const string CommitterEmail = "riktig-fuzz@users.noreply.github.com";
 
-    public static async Task CloneAsync(string url, string directory, CancellationToken cancellationToken)
-    {
-        await ProcessRunner.RunCheckedAsync("git", ["clone", "--quiet", url, directory], cancellationToken: cancellationToken);
-    }
+    public static async Task CloneAsync(string url, string directory, CancellationToken cancellationToken) => await ProcessRunner.RunCheckedAsync("git", ["clone", "--quiet", url, directory], cancellationToken: cancellationToken);
 
     /// <summary>Deletes a clone left by an earlier attempt, including git's read-only object files; does nothing if there is none.</summary>
     public static void DeleteCloneDirectory(string directory)
@@ -27,10 +24,7 @@ public static class Git
         Directory.Delete(directory, recursive: true);
     }
 
-    public static async Task<string> RunAsync(string repository, IEnumerable<string> arguments, CancellationToken cancellationToken)
-    {
-        return await ProcessRunner.RunCheckedAsync("git", ["-C", repository, .. arguments], cancellationToken: cancellationToken);
-    }
+    public static async Task<string> RunAsync(string repository, IEnumerable<string> arguments, CancellationToken cancellationToken) => await ProcessRunner.RunCheckedAsync("git", ["-C", repository, .. arguments], cancellationToken: cancellationToken);
 
     /// <summary>Checks out <paramref name="commit"/> with a detached HEAD, fetching it from a remote if the clone lacks it.</summary>
     public static async Task CheckoutDetachedAsync(string repository, string commit, CancellationToken cancellationToken)
@@ -73,21 +67,12 @@ public static class Git
         return (await RunAsync(repository, ["rev-parse", "HEAD"], cancellationToken)).Trim();
     }
 
-    public static async Task PushBranchAsync(string repository, string commit, string branch, CancellationToken cancellationToken)
-    {
-        await RunAsync(repository, ["push", "--quiet", "--force", "origin", $"{commit}:refs/heads/{branch}"], cancellationToken);
-    }
+    public static async Task PushBranchAsync(string repository, string commit, string branch, CancellationToken cancellationToken) => await RunAsync(repository, ["push", "--quiet", "--force", "origin", $"{commit}:refs/heads/{branch}"], cancellationToken);
 
     /// <summary>Pushes a lightweight tag; fails if the remote has the tag on another commit.</summary>
-    public static async Task PushTagAsync(string repository, string commit, string tag, CancellationToken cancellationToken)
-    {
-        await RunAsync(repository, ["push", "--quiet", "origin", $"{commit}:refs/tags/{tag}"], cancellationToken);
-    }
+    public static async Task PushTagAsync(string repository, string commit, string tag, CancellationToken cancellationToken) => await RunAsync(repository, ["push", "--quiet", "origin", $"{commit}:refs/tags/{tag}"], cancellationToken);
 
-    public static async Task DeleteRemoteBranchAsync(string repository, string branch, CancellationToken cancellationToken)
-    {
-        await RunAsync(repository, ["push", "--quiet", "origin", "--delete", $"refs/heads/{branch}"], cancellationToken);
-    }
+    public static async Task DeleteRemoteBranchAsync(string repository, string branch, CancellationToken cancellationToken) => await RunAsync(repository, ["push", "--quiet", "origin", "--delete", $"refs/heads/{branch}"], cancellationToken);
 
     static async Task FetchFromAnyRemoteAsync(string repository, string commit, CancellationToken cancellationToken)
     {

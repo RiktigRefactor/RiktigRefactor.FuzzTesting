@@ -16,16 +16,10 @@ public class PythonSourceScannerTests
     }
 
     [Fact]
-    public void SkipsKeywords()
-    {
-        Assert.Equal(["x", "y"], Names("if x is not None and True:\n    return y\n"));
-    }
+    public void SkipsKeywords() => Assert.Equal(["x", "y"], Names("if x is not None and True:\n    return y\n"));
 
     [Fact]
-    public void SkipsSoftKeywordsOnlyAtTheStartOfAStatement()
-    {
-        Assert.Equal(["command", "y", "match", "type"], Names("match command:\n    case _:\n        y = match, type\n").Where(name => name != "_"));
-    }
+    public void SkipsSoftKeywordsOnlyAtTheStartOfAStatement() => Assert.Equal(["command", "y", "match", "type"], Names("match command:\n    case _:\n        y = match, type\n").Where(name => name != "_"));
 
     [Fact]
     public void SkipsCommentsAndStrings()

@@ -7,7 +7,7 @@ description: Use whenever writing a commit message in a project that uses Arlo's
 
 Arlo's Commit Notation puts the commit's risk level and intention in the first three characters of the summary line, so a reader can scan a log and see which commits are safe and what each one was trying to do.
 
-Reference: https://github.com/RefactoringCombos/ArlosCommitNotation
+Reference: <https://github.com/RefactoringCombos/ArlosCommitNotation>
 
 ## Format
 
@@ -27,7 +27,7 @@ Examples:
 ## Risk levels
 
 | Code | Level | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `.` | Proven safe | Addresses known and unknown risks. |
 | `^` | Validated | Addresses all known risks, verified by tests or similar checks. |
 | `!` | Risky | Only the intended change is verified; some known risks are not. |
@@ -39,7 +39,7 @@ A commit with more than one is `@`.
 ## Intentions
 
 | Code | Intention | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `F` / `f` | Feature | Change or extend one behavior without altering others. |
 | `B` / `b` | Bugfix | Repair one undesired behavior without altering others. |
 | `R` / `r` | Refactoring | Change structure without changing behavior. |

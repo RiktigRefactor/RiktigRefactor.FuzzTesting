@@ -196,10 +196,7 @@ public class CuratorTests : IDisposable
 
     static Task NoDelay(TimeSpan time, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    static string RunGit(string repository, params string[] arguments)
-    {
-        return Git.RunAsync(repository, arguments, CancellationToken.None).GetAwaiter().GetResult();
-    }
+    static string RunGit(string repository, params string[] arguments) => Git.RunAsync(repository, arguments, CancellationToken.None).GetAwaiter().GetResult();
 
     CurationRequest Request()
     {

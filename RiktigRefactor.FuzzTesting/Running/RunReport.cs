@@ -71,20 +71,11 @@ public record RunReport(string EntryPath, CorpusEntry Entry, string? RiktigPyCom
 
     static string MarkdownRun(WorkflowRun? run) => run is null ? "not run" : $"[{run.Conclusion}]({run.Url})";
 
-    static string DescribeRefusal(RefusedAction action)
-    {
-        return $"line {action.Line} ({action.Action.Describe()}): {string.Join("; ", action.Reasons.Select(reason => $"{reason.Code}: {reason.Message}"))}{DescribeConflicts(action)}";
-    }
+    static string DescribeRefusal(RefusedAction action) => $"line {action.Line} ({action.Action.Describe()}): {string.Join("; ", action.Reasons.Select(reason => $"{reason.Code}: {reason.Message}"))}{DescribeConflicts(action)}";
 
-    static string MarkdownRefusal(RefusedAction action)
-    {
-        return $"line {action.Line}, `{action.Action.Describe()}`: {string.Join("; ", action.Reasons.Select(reason => $"`{reason.Code}` {reason.Message}"))}{DescribeConflicts(action)}";
-    }
+    static string MarkdownRefusal(RefusedAction action) => $"line {action.Line}, `{action.Action.Describe()}`: {string.Join("; ", action.Reasons.Select(reason => $"`{reason.Code}` {reason.Message}"))}{DescribeConflicts(action)}";
 
-    static string DescribeConflicts(RefusedAction action)
-    {
-        return action.ConflictsWith.Count == 0 ? string.Empty : $" (conflicts with line {string.Join(", ", action.ConflictsWith)})";
-    }
+    static string DescribeConflicts(RefusedAction action) => action.ConflictsWith.Count == 0 ? string.Empty : $" (conflicts with line {string.Join(", ", action.ConflictsWith)})";
 
     string DescribeRiktigPyCommit() => RiktigPyCommit is null ? "commit unknown" : RiktigPyCommitUrl;
 

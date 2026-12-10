@@ -26,10 +26,7 @@ public class FakeGitHub(string forkPath) : IGitHub
         return Task.CompletedTask;
     }
 
-    public Task CloneAsync(string repository, string directory, CancellationToken cancellationToken)
-    {
-        return Git.CloneAsync(forkPath, directory, cancellationToken);
-    }
+    public Task CloneAsync(string repository, string directory, CancellationToken cancellationToken) => Git.CloneAsync(forkPath, directory, cancellationToken);
 
     public async Task<WorkflowRun> WaitForPushRunAsync(string repository, string workflowFileName, string branch, string commit, CancellationToken cancellationToken)
     {

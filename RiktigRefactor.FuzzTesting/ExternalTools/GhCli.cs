@@ -30,15 +30,9 @@ public class GhCli(Func<IReadOnlyList<string>, CancellationToken, Task<string>> 
         return (string)view["nameWithOwner"]!;
     }
 
-    public async Task EnableActionsAsync(string repository, CancellationToken cancellationToken)
-    {
-        await runGh(["api", "--method", "PUT", $"repos/{repository}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=all"], cancellationToken);
-    }
+    public async Task EnableActionsAsync(string repository, CancellationToken cancellationToken) => await runGh(["api", "--method", "PUT", $"repos/{repository}/actions/permissions", "-F", "enabled=true", "-f", "allowed_actions=all"], cancellationToken);
 
-    public async Task CloneAsync(string repository, string directory, CancellationToken cancellationToken)
-    {
-        await runGh(["repo", "clone", repository, directory, "--", "--quiet", "--config", "core.longpaths=true"], cancellationToken);
-    }
+    public async Task CloneAsync(string repository, string directory, CancellationToken cancellationToken) => await runGh(["repo", "clone", repository, directory, "--", "--quiet", "--config", "core.longpaths=true"], cancellationToken);
 
     public async Task<WorkflowRun> WaitForPushRunAsync(string repository, string workflowFileName, string branch, string commit, CancellationToken cancellationToken)
     {

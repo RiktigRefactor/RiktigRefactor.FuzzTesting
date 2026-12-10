@@ -72,17 +72,11 @@ public class BatchPrunerTests
         await Assert.ThrowsAsync<RiktigPyException>(() => BatchPruner.PruneAsync(riktigPy, "workspace", [Rename(1, "a")], TextWriter.Null, TestContext.Current.CancellationToken));
     }
 
-    static RefactoringAction Rename(int line, string newName)
-    {
-        return new("rename", new Location("main.py", new Position(line, 1), new Position(line, 1)), new JsonObject { ["newName"] = newName });
-    }
+    static RefactoringAction Rename(int line, string newName) => new("rename", new Location("main.py", new Position(line, 1), new Position(line, 1)), new JsonObject { ["newName"] = newName });
 
     class CountingRiktigPy(IRiktigPy inner, Action beforeEachBatch) : IRiktigPy
     {
-        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
-        {
-            return inner.TryAsync(workspace, action, timeLimit, cancellationToken);
-        }
+        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken) => inner.TryAsync(workspace, action, timeLimit, cancellationToken);
 
         public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
         {
@@ -93,14 +87,8 @@ public class BatchPrunerTests
 
     class RefusingWithoutReason : IRiktigPy
     {
-        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken)
-        {
-            return Task.FromResult(SingleRefactoringOutcome.Accepted);
-        }
+        public Task<SingleRefactoringOutcome> TryAsync(string workspace, RefactoringAction action, TimeSpan timeLimit, CancellationToken cancellationToken) => Task.FromResult(SingleRefactoringOutcome.Accepted);
 
-        public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken)
-        {
-            return Task.FromResult(new BatchResult("refused", [new BatchActionResult(1, "success", [], [])]));
-        }
+        public Task<BatchResult> RunBatchAsync(string workspace, IReadOnlyList<RefactoringAction> actions, bool apply, CancellationToken cancellationToken) => Task.FromResult(new BatchResult("refused", [new BatchActionResult(1, "success", [], [])]));
     }
 }

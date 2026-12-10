@@ -14,7 +14,7 @@ The Agent tool's `model` parameter accepts `haiku`, `sonnet`, `opus`, or `fable`
 If it is omitted, the subagent uses the agent definition's model, else the parent's model.
 
 | Task | Model |
-|---|---|
+| --- | --- |
 | Search, file lookups, listing, simple extraction, mechanical edits | `haiku` |
 | Typical coding, focused refactors, summarizing, running and triaging tests | `sonnet` |
 | Subtle bugs, design decisions, security review, independent second opinions | `opus` |

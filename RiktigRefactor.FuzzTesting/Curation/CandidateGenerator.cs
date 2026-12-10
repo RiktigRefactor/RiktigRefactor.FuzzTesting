@@ -155,10 +155,7 @@ public class CandidateGenerator
         return !(name.Length > 4 && name.StartsWith("__", StringComparison.Ordinal) && name.EndsWith("__", StringComparison.Ordinal));
     }
 
-    static bool CanStartExtraction(IReadOnlyList<PythonStatement> statements, int index)
-    {
-        return !IsContinuation(statements, index);
-    }
+    static bool CanStartExtraction(IReadOnlyList<PythonStatement> statements, int index) => !IsContinuation(statements, index);
 
     /// <summary>Whether the statement belongs to the compound statement before it: an <c>else</c> and the like, or a decorated definition.</summary>
     static bool IsContinuation(IReadOnlyList<PythonStatement> statements, int index)

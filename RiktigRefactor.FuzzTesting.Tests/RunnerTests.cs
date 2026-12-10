@@ -188,18 +188,9 @@ public class RunnerTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    static FakeRiktigPy AcceptingRiktigPy()
-    {
-        return new FakeRiktigPy { Apply = (workspace, _) => File.AppendAllText(Path.Combine(workspace, "pkg", "shapes.py"), "# refactored\n") };
-    }
+    static FakeRiktigPy AcceptingRiktigPy() => new() { Apply = (workspace, _) => File.AppendAllText(Path.Combine(workspace, "pkg", "shapes.py"), "# refactored\n") };
 
-    static string RunGit(string repository, params string[] arguments)
-    {
-        return Git.RunAsync(repository, arguments, CancellationToken.None).GetAwaiter().GetResult();
-    }
+    static string RunGit(string repository, params string[] arguments) => Git.RunAsync(repository, arguments, CancellationToken.None).GetAwaiter().GetResult();
 
-    Task<RunOutcome> RunAsync(FakeGitHub gitHub, FakeRiktigPy riktigPy)
-    {
-        return new Runner(gitHub, riktigPy, TextWriter.Null).RunAsync(new RunRequest(this._entry, RunId, $"{this._directory.Path}/work"), TestContext.Current.CancellationToken);
-    }
+    Task<RunOutcome> RunAsync(FakeGitHub gitHub, FakeRiktigPy riktigPy) => new Runner(gitHub, riktigPy, TextWriter.Null).RunAsync(new RunRequest(this._entry, RunId, $"{this._directory.Path}/work"), TestContext.Current.CancellationToken);
 }
