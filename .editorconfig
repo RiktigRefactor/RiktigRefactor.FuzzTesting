@@ -343,3 +343,17 @@ dotnet_diagnostic.SA1216.severity = warning
 # SA1217: Using static directives should be ordered alphabetically
 dotnet_diagnostic.SA1217.severity = warning
 
+#### Disabled rules ####
+dotnet_diagnostic.CA1002.severity = none
+dotnet_diagnostic.CA1032.severity = none
+dotnet_diagnostic.CA1034.severity = none
+dotnet_diagnostic.CA1054.severity = none
+dotnet_diagnostic.CA1056.severity = none
+dotnet_diagnostic.CA1062.severity = none
+dotnet_diagnostic.CA1063.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1849.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA2000.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA5394.severity = none

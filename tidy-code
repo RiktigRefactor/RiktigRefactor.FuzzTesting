@@ -3,6 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-mise exec -- dotnet format
+mise exec -- dotnet format --severity info
 
 mise run mdsnippets
+
+mise exec -- markdownlint-cli2

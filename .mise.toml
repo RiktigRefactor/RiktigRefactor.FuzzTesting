@@ -1,5 +1,7 @@
 [tools]
 dotnet = "11.0.100"
+node = "24.24.0"
+"npm:markdownlint-cli2" = "0.24.2"
 
 [tasks.mdsnippets]
 description = "Update snippets and the table of contents in markdown files"
