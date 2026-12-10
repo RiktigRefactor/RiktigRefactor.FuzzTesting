@@ -2,7 +2,7 @@
   "fix": true,
   "gitignore": true,
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "**/bin/**", "**/obj/**", "TestResults/**", "corpus/**"],
+  "ignores": [".claude/**", "**/node_modules/**", "**/bin/**", "**/obj/**", "TestResults/**", "corpus/**"],
   "config": {
     "MD003": false,
     "MD013": false,
