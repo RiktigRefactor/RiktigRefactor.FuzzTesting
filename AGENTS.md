@@ -4,6 +4,7 @@ Read [docs/design.md](docs/design.md) before changing how the corpus or a run wo
 
 When asked to "build" or "test", run `./build-and-test`.
 Also run it automatically before each commit.
+Run `./run ARGS` to build the command line from source and run it with those arguments, in the current directory.
 
 ## Secrets
 
