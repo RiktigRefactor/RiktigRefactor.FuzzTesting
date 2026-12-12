@@ -1,0 +1,20 @@
+﻿Exit code: 0
+
+Standard output:
+Description:
+  Tests the RiktigRefactor tools on real open-source projects.
+
+Usage:
+  riktig-fuzz [command] [options]
+
+Options:
+  -?, -h, --help  Show help and usage information
+  --version       Show version information
+
+Commands:
+  validate <corpus-directory>  Check that every corpus entry is valid.
+  curate                       Fork a project into RiktigRefactor-Corpus, pick a batch of refactorings, check it on the fork's CI, and write a corpus entry.
+  run                          Apply a corpus entry's batch of refactorings with riktig-py, run the fork's CI on the base commit and on the result, and give a verdict.
+
+
+Standard error:
