@@ -51,7 +51,7 @@ public class CandidateGeneratorTests
     {
         var refactorings = new CandidateGenerator(Files, seed: 7).Candidates().Take(40).Select(candidate => candidate.Refactoring).ToHashSet();
 
-        Assert.Equal(["extract-iife", "rename"], refactorings.Order(StringComparer.Ordinal));
+        Assert.Equal(["extract-iife", "extract-method", "rename"], refactorings.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -89,6 +89,17 @@ public class CandidateGeneratorTests
     }
 
     [Fact]
+    public void ExtractMethodGetsAFreshNameAndTheRangeOfAnExtractIife()
+    {
+        var namesInUse = Files.SelectMany(file => PythonSourceScanner.Scan(file.Text).Identifiers).Select(identifier => identifier.Name).ToHashSet();
+
+        var methods = new CandidateGenerator(Files, seed: 5).Candidates().Where(candidate => candidate.Refactoring == "extract-method").Take(20).ToList();
+
+        Assert.All(methods, method => Assert.DoesNotContain((string)method.Options["newName"]!, namesInUse));
+        Assert.Equal(methods.Count, methods.Select(method => (string)method.Options["newName"]!).Distinct().Count());
+    }
+
+    [Fact]
     public void RefactoringsTakeTurnsAndGetFreshNames()
     {
         var location = new Location("main.py", new Position(1, 1), new Position(1, 2));
@@ -96,8 +107,8 @@ public class CandidateGeneratorTests
 
         var candidates = new CandidateGenerator(Files, seed: 1, [site]).Candidates().Take(6).ToList();
 
-        Assert.Equal(["rename", "extract-iife", "extract-constant", "rename", "extract-iife", "rename"], candidates.Select(candidate => candidate.Refactoring));
-        Assert.Matches("^[A-Z_0-9]+$", (string)candidates[2].Options["name"]!);
+        Assert.Equal(["rename", "extract-iife", "extract-method", "extract-constant", "rename", "extract-iife"], candidates.Select(candidate => candidate.Refactoring));
+        Assert.Matches("^[A-Z_0-9]+$", (string)candidates[3].Options["name"]!);
     }
 
     [Fact]
@@ -119,7 +130,7 @@ public class CandidateGeneratorTests
     {
         var candidates = new CandidateGenerator([new PythonSourceFile("one.py", "x")], seed: 1).Candidates(maxConsecutiveRepeats: 50).ToList();
 
-        Assert.Equal(2, candidates.Count);
+        Assert.Equal(3, candidates.Count);
     }
 
     static List<string> Take(CandidateGenerator generator, int count) => [.. generator.Candidates().Take(count).Select(candidate => System.Text.Json.JsonSerializer.Serialize(candidate))];

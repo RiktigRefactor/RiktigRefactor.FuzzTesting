@@ -5,7 +5,7 @@ namespace RiktigRefactor.FuzzTesting.Curation;
 
 /// <summary>
 /// Picks random candidate refactorings in a project: renames at random names, with fresh new names,
-/// Extract Non-capturing Lambda / IIFE on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements,
+/// Extract Non-capturing Lambda / IIFE and Extract Method, with fresh new names, on random runs of 1 to <see cref="MaxStatementsPerExtraction"/> sibling statements,
 /// and the other refactorings at random places among those given. The refactorings take turns.
 /// The same seed, files and places give the same candidates.
 /// </summary>
@@ -62,6 +62,7 @@ public class CandidateGenerator
             if (this._extractionStarts.Count > 0)
             {
                 refactorings.Add("extract-iife");
+                refactorings.Add("extract-method");
             }
 
             refactorings.AddRange(this._sitesByRefactoring.Keys);
@@ -103,7 +104,7 @@ public class CandidateGenerator
                 return TakeSite(sites);
             }
 
-            var candidate = refactoring == "rename" ? PickRename() : PickExtraction();
+            var candidate = refactoring == "rename" ? PickRename() : PickExtraction(refactoring);
             if (pickedLocations.Add((candidate.Refactoring, candidate.Location)))
             {
                 return candidate;
@@ -206,10 +207,17 @@ public class CandidateGenerator
         return new RefactoringAction("rename", new Location(file, identifier.Start, identifier.Start), new JsonObject { ["newName"] = newName });
     }
 
-    RefactoringAction PickExtraction()
+    RefactoringAction PickExtraction(string refactoring)
     {
         var (file, statements, index) = this._extractionStarts[this._random.Next(this._extractionStarts.Count)];
         var siblingCount = this._random.Next(1, MaxStatementsPerExtraction + 1);
-        return new RefactoringAction("extract-iife", ExtractionRange(file, statements, index, siblingCount), []);
+        var range = ExtractionRange(file, statements, index, siblingCount);
+        var options = new JsonObject();
+        if (refactoring == "extract-method")
+        {
+            options["newName"] = this._freshNames.NewNameFor("value");
+        }
+
+        return new RefactoringAction(refactoring, range, options);
     }
 }

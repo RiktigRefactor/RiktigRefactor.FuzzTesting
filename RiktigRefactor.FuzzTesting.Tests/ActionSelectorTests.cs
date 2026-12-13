@@ -29,8 +29,8 @@ public class ActionSelectorTests
 
         var batch = await new ActionSelector(riktigPy, log).SelectAsync("workspace", Files, [], seed: 1, countPerRefactoring: 2, maxCandidates: 100, TimeSpan.FromSeconds(7), SelectionLimit, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, batch.Count);
-        Assert.All(batch, action => Assert.Equal("extract-iife", action.Refactoring));
+        Assert.Equal(4, batch.Count);
+        Assert.All(batch, action => Assert.NotEqual("rename", action.Refactoring));
         Assert.Contains(riktigPy.Tried, action => action.Refactoring == "rename");
         Assert.All(riktigPy.TimeLimits, limit => Assert.Equal(TimeSpan.FromSeconds(7), limit));
         Assert.Contains("timed out", log.ToString(), StringComparison.Ordinal);
@@ -55,9 +55,10 @@ public class ActionSelectorTests
 
         await new ActionSelector(riktigPy, TextWriter.Null).SelectAsync("workspace", Files, [], seed: 1, countPerRefactoring: 2, maxCandidates: 100, CandidateLimit, SelectionLimit, TestContext.Current.CancellationToken);
 
-        Assert.Equal(4, riktigPy.Tried.Count);
+        Assert.Equal(6, riktigPy.Tried.Count);
         Assert.Equal(2, riktigPy.Batches[0].Count(action => action.Refactoring == "rename"));
         Assert.Equal(2, riktigPy.Batches[0].Count(action => action.Refactoring == "extract-iife"));
+        Assert.Equal(2, riktigPy.Batches[0].Count(action => action.Refactoring == "extract-method"));
     }
 
     [Fact]
@@ -67,7 +68,7 @@ public class ActionSelectorTests
 
         await new ActionSelector(riktigPy, TextWriter.Null).SelectAsync("workspace", Files, [], seed: 1, countPerRefactoring: 2, maxCandidates: 100, CandidateLimit, SelectionLimit, TestContext.Current.CancellationToken);
 
-        Assert.Equal(4, riktigPy.Batches[0].Count);
+        Assert.Equal(6, riktigPy.Batches[0].Count);
         Assert.All(riktigPy.Batches[0], action => Assert.Equal("rename", action.Refactoring));
     }
 
