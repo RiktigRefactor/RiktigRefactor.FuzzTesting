@@ -1,0 +1,25 @@
+name: riktig-fuzz
+
+# Trimmed from ApprovalTests.Python's "Test" workflow: tests only.
+# mypy, pylint, ruff, the integration check, the test report, and the macOS, Windows,
+# ubuntu-slim, 3.11, 3.12 and 3.15 matrix legs are left out.
+# tests/test_workflow_matrix.py is ignored, because it reads the upstream workflows, which are removed.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
+    steps:
+    - uses: actions/checkout@v7
+    - run: echo "${{ matrix.python-version }}" > .python-version
+    - uses: jdx/mise-action@v5.3.0
+    - run: mise task run test
+      env:
+        PYTEST_ADDOPTS: --ignore=tests/test_workflow_matrix.py
