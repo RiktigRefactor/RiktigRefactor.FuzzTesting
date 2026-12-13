@@ -7,317 +7,373 @@
   "seed": 2,
   "actions": [
     {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/_signatures.py",
-        "start": {
-          "line": 756,
-          "column": 5
-        },
-        "end": {
-          "line": 756,
-          "column": 55
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/sandbox/tests/test_core.py",
-        "start": {
-          "line": 23,
-          "column": 5
-        },
-        "end": {
-          "line": 23,
-          "column": 26
-        }
-      },
-      "options": {}
-    },
-    {
       "refactoring": "rename",
       "location": {
         "file": "toolz/tests/test_inspect_args.py",
         "start": {
-          "line": 111,
+          "line": 136,
           "column": 24
         },
         "end": {
-          "line": 111,
+          "line": 136,
           "column": 24
         }
       },
       "options": {
-        "newName": "amber_amber"
+        "newName": "meadow_ember"
       }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/tests/test_itertoolz.py",
-        "start": {
-          "line": 402,
-          "column": 5
-        },
-        "end": {
-          "line": 402,
-          "column": 74
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/tests/test_itertoolz.py",
-        "start": {
-          "line": 588,
-          "column": 5
-        },
-        "end": {
-          "line": 590,
-          "column": 47
-        }
-      },
-      "options": {}
     },
     {
       "refactoring": "extract-iife",
       "location": {
         "file": "toolz/tests/test_inspect_args.py",
         "start": {
-          "line": 141,
+          "line": 320,
           "column": 5
         },
         "end": {
-          "line": 144,
-          "column": 29
+          "line": 322,
+          "column": 35
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "toolz/tests/test_serialization.py",
+        "file": "toolz/itertoolz.py",
         "start": {
-          "line": 117,
-          "column": 9
+          "line": 65,
+          "column": 5
         },
         "end": {
-          "line": 117,
-          "column": 9
+          "line": 65,
+          "column": 17
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "toolz/tests/test_dicttoolz.py",
+        "start": {
+          "line": 213,
+          "column": 16
+        },
+        "end": {
+          "line": 213,
+          "column": 31
         }
       },
       "options": {
-        "newName": "quartz_amber"
+        "newName": "harbor_valley"
       }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "toolz/functoolz.py",
+        "start": {
+          "line": 113,
+          "column": 9
+        },
+        "end": {
+          "line": 113,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "remove-dead-assignment",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 87,
+          "column": 5
+        },
+        "end": {
+          "line": 87,
+          "column": 5
+        }
+      },
+      "options": {}
     },
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "toolz/sandbox/core.py",
+        "file": "toolz/dicttoolz.py",
         "start": {
-          "line": 121,
+          "line": 223,
+          "column": 9
+        },
+        "end": {
+          "line": 226,
+          "column": 25
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "toolz/itertoolz.py",
+        "start": {
+          "line": 657,
           "column": 5
         },
         "end": {
-          "line": 121,
+          "line": 659,
           "column": 20
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-variable",
       "location": {
-        "file": "toolz/tests/test_dicttoolz.py",
+        "file": "toolz/itertoolz.py",
         "start": {
-          "line": 39,
-          "column": 17
+          "line": 617,
+          "column": 12
         },
         "end": {
-          "line": 39,
-          "column": 17
+          "line": 617,
+          "column": 25
         }
       },
       "options": {
-        "newName": "RIPPLE_DUNE"
+        "newName": "kestrel_orchid"
       }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "toolz/_signatures.py",
+        "start": {
+          "line": 704,
+          "column": 5
+        },
+        "end": {
+          "line": 704,
+          "column": 5
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "toolz/tests/test_itertoolz.py",
+        "start": {
+          "line": 486,
+          "column": 5
+        },
+        "end": {
+          "line": 487,
+          "column": 35
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "toolz/itertoolz.py",
+        "start": {
+          "line": 925,
+          "column": 17
+        },
+        "end": {
+          "line": 926,
+          "column": 49
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "toolz/tests/test_functoolz.py",
+        "start": {
+          "line": 198,
+          "column": 14
+        },
+        "end": {
+          "line": 198,
+          "column": 21
+        }
+      },
+      "options": {
+        "newName": "kestrel_harbor"
+      }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "toolz/itertoolz.py",
+        "start": {
+          "line": 1058,
+          "column": 5
+        },
+        "end": {
+          "line": 1058,
+          "column": 5
+        }
+      },
+      "options": {}
     },
     {
       "refactoring": "extract-iife",
       "location": {
         "file": "toolz/tests/test_functoolz.py",
         "start": {
-          "line": 471,
+          "line": 836,
           "column": 5
         },
         "end": {
-          "line": 471,
-          "column": 50
+          "line": 836,
+          "column": 41
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-variable",
       "location": {
-        "file": "toolz/tests/test_dicttoolz.py",
+        "file": "examples/wordcount.py",
         "start": {
-          "line": 270,
-          "column": 28
+          "line": 6,
+          "column": 12
         },
         "end": {
-          "line": 270,
-          "column": 28
+          "line": 6,
+          "column": 24
         }
       },
       "options": {
-        "newName": "summit_basin"
+        "newName": "willow_tundra"
       }
     },
     {
-      "refactoring": "rename",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "toolz/tests/test_itertoolz.py",
+        "file": "toolz/itertoolz.py",
         "start": {
-          "line": 434,
+          "line": 201,
           "column": 17
         },
         "end": {
-          "line": 434,
+          "line": 201,
           "column": 17
         }
       },
-      "options": {
-        "newName": "grove_nectar"
-      }
+      "options": {}
     },
     {
       "refactoring": "extract-iife",
       "location": {
         "file": "toolz/tests/test_inspect_args.py",
         "start": {
-          "line": 276,
+          "line": 383,
           "column": 5
         },
         "end": {
-          "line": 276,
-          "column": 70
+          "line": 384,
+          "column": 27
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "extract-generator",
       "location": {
         "file": "toolz/itertoolz.py",
         "start": {
-          "line": 748,
-          "column": 17
+          "line": 965,
+          "column": 13
         },
         "end": {
-          "line": 751,
-          "column": 33
+          "line": 966,
+          "column": 28
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-variable",
       "location": {
         "file": "toolz/tests/test_functoolz.py",
         "start": {
-          "line": 270,
-          "column": 26
+          "line": 594,
+          "column": 16
         },
         "end": {
-          "line": 270,
-          "column": 26
+          "line": 594,
+          "column": 29
         }
       },
       "options": {
-        "newName": "basin_juniper"
+        "newName": "quartz_valley"
       }
     },
     {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/tests/test_itertoolz.py",
-        "start": {
-          "line": 391,
-          "column": 5
-        },
-        "end": {
-          "line": 393,
-          "column": 51
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "rename",
+      "refactoring": "introduce-guard-clause",
       "location": {
         "file": "toolz/itertoolz.py",
         "start": {
-          "line": 916,
-          "column": 17
+          "line": 265,
+          "column": 13
         },
         "end": {
-          "line": 916,
-          "column": 17
-        }
-      },
-      "options": {
-        "newName": "anchor_yarrow"
-      }
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "toolz/functoolz.py",
-        "start": {
-          "line": 116,
-          "column": 26
-        },
-        "end": {
-          "line": 116,
-          "column": 26
-        }
-      },
-      "options": {
-        "newName": "tundra_willow"
-      }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "toolz/tests/test_itertoolz.py",
-        "start": {
-          "line": 130,
-          "column": 5
-        },
-        "end": {
-          "line": 132,
-          "column": 46
+          "line": 265,
+          "column": 13
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "toolz/tests/test_dicttoolz.py",
+        "file": "toolz/_signatures.py",
         "start": {
-          "line": 151,
-          "column": 9
+          "line": 767,
+          "column": 5
         },
         "end": {
-          "line": 152,
-          "column": 77
+          "line": 767,
+          "column": 5
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "toolz/_signatures.py",
+        "start": {
+          "line": 669,
+          "column": 13
+        },
+        "end": {
+          "line": 669,
+          "column": 13
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "toolz/_signatures.py",
+        "start": {
+          "line": 748,
+          "column": 5
+        },
+        "end": {
+          "line": 748,
+          "column": 5
         }
       },
       "options": {}

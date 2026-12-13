@@ -9,51 +9,6 @@
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "tests/reporters/test_genericdiffreporter.py",
-        "start": {
-          "line": 72,
-          "column": 13
-        },
-        "end": {
-          "line": 72,
-          "column": 51
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/scrubbers/test_date_scrubber.py",
-        "start": {
-          "line": 53,
-          "column": 9
-        },
-        "end": {
-          "line": 59,
-          "column": 10
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/samples/test_getting_started.py",
-        "start": {
-          "line": 20,
-          "column": 9
-        },
-        "end": {
-          "line": 25,
-          "column": 10
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
         "file": "tests/test_inline_approvals.py",
         "start": {
           "line": 45,
@@ -67,61 +22,31 @@
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "tests/test_options.py",
+        "file": "tests/test_simple_logger.py",
         "start": {
-          "line": 68,
+          "line": 235,
           "column": 9
         },
         "end": {
-          "line": 69,
-          "column": 58
+          "line": 235,
+          "column": 14
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "tests/reporters/test_python_native_reporter.py",
+        "file": "approvaltests/commandline_interface.py",
         "start": {
-          "line": 27,
+          "line": 23,
           "column": 5
         },
         "end": {
-          "line": 28,
-          "column": 26
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_pairwise_combinations.py",
-        "start": {
-          "line": 30,
-          "column": 17
-        },
-        "end": {
-          "line": 30,
-          "column": 46
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_inline_approvals.py",
-        "start": {
-          "line": 268,
+          "line": 23,
           "column": 5
-        },
-        "end": {
-          "line": 268,
-          "column": 74
         }
       },
       "options": {}
@@ -129,134 +54,44 @@
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "tests/reporters/test_genericdiffreporter.py",
+        "file": "approval_utilities/utilities/logger/logging_instance.py",
         "start": {
-          "line": 161,
+          "line": 17,
           "column": 9
         },
         "end": {
-          "line": 164,
-          "column": 10
+          "line": 17,
+          "column": 30
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "approvaltests/core/options.py",
+        "file": "approvaltests/reporters/default_reporter_factory.py",
         "start": {
-          "line": 46,
-          "column": 9
-        },
-        "end": {
-          "line": 46,
-          "column": 35
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "approvaltests/combination_approvals.py",
-        "start": {
-          "line": 109,
+          "line": 39,
           "column": 5
         },
         "end": {
-          "line": 111,
-          "column": 6
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/utilities/test_command_line_callouts.py",
-        "start": {
-          "line": 28,
-          "column": 5
-        },
-        "end": {
-          "line": 30,
-          "column": 37
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/reporters/test_front_loaded_reporter.py",
-        "start": {
-          "line": 76,
-          "column": 5
-        },
-        "end": {
-          "line": 83,
+          "line": 42,
           "column": 39
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "approvaltests/reporters/intellij_reporter.py",
+        "file": "approvaltests/scrubbers/scrubbers.py",
         "start": {
-          "line": 71,
+          "line": 79,
           "column": 9
         },
         "end": {
-          "line": 71,
-          "column": 23
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_verify_all.py",
-        "start": {
-          "line": 17,
-          "column": 5
-        },
-        "end": {
-          "line": 17,
-          "column": 61
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "approvaltests/commandline_interface.py",
-        "start": {
-          "line": 30,
-          "column": 5
-        },
-        "end": {
-          "line": 30,
-          "column": 38
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/namers/test_default_template.py",
-        "start": {
-          "line": 64,
+          "line": 79,
           "column": 9
-        },
-        "end": {
-          "line": 64,
-          "column": 76
         }
       },
       "options": {}
@@ -264,44 +99,134 @@
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "tests/test_find_stale_approved_files.py",
+        "file": "approval_utilities/utilities/logger/logging_instance.py",
         "start": {
-          "line": 23,
+          "line": 212,
           "column": 13
         },
         "end": {
-          "line": 25,
-          "column": 67
+          "line": 213,
+          "column": 24
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "tests/test_approvaltests_temp_dir.py",
+        "file": "approvaltests/approvals.py",
         "start": {
-          "line": 19,
+          "line": 128,
           "column": 5
         },
         "end": {
-          "line": 21,
-          "column": 27
+          "line": 128,
+          "column": 10
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "tests/test_list.py",
+        "file": "approvaltests/namer/templated_custom_namer.py",
         "start": {
-          "line": 26,
+          "line": 49,
           "column": 9
         },
         "end": {
-          "line": 26,
-          "column": 82
+          "line": 49,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "tests/scrubbers/test_date_scrubber.py",
+        "start": {
+          "line": 16,
+          "column": 5
+        },
+        "end": {
+          "line": 19,
+          "column": 47
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "tests/reporters/test_genericdiffreporter.py",
+        "start": {
+          "line": 130,
+          "column": 9
+        },
+        "end": {
+          "line": 130,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "approval_utilities/utilities/map_reduce.py",
+        "start": {
+          "line": 18,
+          "column": 9
+        },
+        "end": {
+          "line": 18,
+          "column": 40
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "internal_documentation/scripts/generate_diff_reporters.py",
+        "start": {
+          "line": 158,
+          "column": 9
+        },
+        "end": {
+          "line": 158,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "approvaltests/inline/parse.py",
+        "start": {
+          "line": 23,
+          "column": 9
+        },
+        "end": {
+          "line": 23,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "tests/test_pairwise_combinations.py",
+        "start": {
+          "line": 40,
+          "column": 13
+        },
+        "end": {
+          "line": 40,
+          "column": 13
         }
       },
       "options": {}

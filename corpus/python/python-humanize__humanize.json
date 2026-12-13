@@ -11,16 +11,16 @@
       "location": {
         "file": "src/humanize/time.py",
         "start": {
-          "line": 239,
-          "column": 75
+          "line": 243,
+          "column": 24
         },
         "end": {
-          "line": 239,
-          "column": 75
+          "line": 243,
+          "column": 24
         }
       },
       "options": {
-        "newName": "juniper_falcon"
+        "newName": "_delta_orchid"
       }
     },
     {
@@ -28,106 +28,78 @@
       "location": {
         "file": "tests/test_i18n.py",
         "start": {
-          "line": 38,
-          "column": 5
-        },
-        "end": {
-          "line": 38,
-          "column": 39
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_i18n.py",
-        "start": {
-          "line": 128,
+          "line": 375,
           "column": 9
         },
         "end": {
-          "line": 128,
-          "column": 65
+          "line": 375,
+          "column": 54
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-method",
       "location": {
-        "file": "tests/test_time.py",
+        "file": "tests/test_i18n.py",
         "start": {
-          "line": 330,
-          "column": 5
+          "line": 146,
+          "column": 9
         },
         "end": {
-          "line": 330,
-          "column": 5
+          "line": 149,
+          "column": 40
         }
       },
       "options": {
-        "newName": "fjord_yarrow"
+        "newName": "amber_falcon"
       }
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-constant",
       "location": {
-        "file": "tests/test_time.py",
+        "file": "tests/test_benchmarks.py",
         "start": {
-          "line": 401,
-          "column": 26
+          "line": 61,
+          "column": 68
         },
         "end": {
-          "line": 401,
-          "column": 26
-        }
-      },
-      "options": {
-        "newName": "BEACON_QUARTZ"
-      }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_i18n.py",
-        "start": {
-          "line": 111,
-          "column": 9
-        },
-        "end": {
-          "line": 111,
-          "column": 88
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_i18n.py",
-        "start": {
-          "line": 452,
-          "column": 9
-        },
-        "end": {
-          "line": 455,
-          "column": 63
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_i18n.py",
-        "start": {
-          "line": 99,
-          "column": 9
-        },
-        "end": {
-          "line": 100,
+          "line": 61,
           "column": 70
+        }
+      },
+      "options": {
+        "name": "AMBER_HARBOR"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_benchmarks.py",
+        "start": {
+          "line": 65,
+          "column": 5
+        },
+        "end": {
+          "line": 65,
+          "column": 51
+        }
+      },
+      "options": {
+        "newName": "island_summit"
+      }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 28,
+          "column": 9
+        },
+        "end": {
+          "line": 28,
+          "column": 9
         }
       },
       "options": {}
@@ -137,151 +109,113 @@
       "location": {
         "file": "src/humanize/time.py",
         "start": {
-          "line": 639,
-          "column": 9
+          "line": 678,
+          "column": 12
         },
         "end": {
-          "line": 639,
-          "column": 9
+          "line": 678,
+          "column": 12
         }
       },
       "options": {
-        "newName": "pebble_fjord"
-      }
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "tests/test_time.py",
-        "start": {
-          "line": 50,
-          "column": 13
-        },
-        "end": {
-          "line": 50,
-          "column": 13
-        }
-      },
-      "options": {
-        "newName": "basin_delta"
-      }
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "src/humanize/number.py",
-        "start": {
-          "line": 60,
-          "column": 9
-        },
-        "end": {
-          "line": 60,
-          "column": 9
-        }
-      },
-      "options": {
-        "newName": "JUNIPER_QUARTZ"
-      }
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "src/humanize/i18n.py",
-        "start": {
-          "line": 182,
-          "column": 22
-        },
-        "end": {
-          "line": 182,
-          "column": 22
-        }
-      },
-      "options": {
-        "newName": "orchid_kestrel"
+        "newName": "orchid_lagoon"
       }
     },
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "tests/test_number.py",
+        "file": "tests/test_time.py",
         "start": {
-          "line": 159,
-          "column": 5
+          "line": 17,
+          "column": 1
         },
         "end": {
-          "line": 185,
-          "column": 31
+          "line": 18,
+          "column": 32
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-method",
       "location": {
-        "file": "src/humanize/number.py",
+        "file": "src/humanize/i18n.py",
         "start": {
-          "line": 282,
+          "line": 91,
           "column": 5
         },
         "end": {
-          "line": 282,
-          "column": 5
+          "line": 93,
+          "column": 44
         }
       },
       "options": {
-        "newName": "lagoon_orchid"
+        "newName": "harbor_nectar"
       }
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-constant",
       "location": {
         "file": "tests/test_i18n.py",
         "start": {
-          "line": 482,
-          "column": 49
+          "line": 406,
+          "column": 36
         },
         "end": {
-          "line": 482,
-          "column": 49
+          "line": 406,
+          "column": 51
         }
       },
       "options": {
-        "newName": "juniper_cedar"
+        "name": "ANCHOR_BASIN"
       }
     },
     {
-      "refactoring": "rename",
-      "location": {
-        "file": "src/humanize/number.py",
-        "start": {
-          "line": 335,
-          "column": 9
-        },
-        "end": {
-          "line": 335,
-          "column": 9
-        }
-      },
-      "options": {
-        "newName": "anchor_falcon"
-      }
-    },
-    {
-      "refactoring": "rename",
+      "refactoring": "extract-variable",
       "location": {
         "file": "tests/test_time.py",
         "start": {
-          "line": 841,
-          "column": 10
+          "line": 858,
+          "column": 9
         },
         "end": {
-          "line": 841,
-          "column": 10
+          "line": 858,
+          "column": 55
         }
       },
       "options": {
-        "newName": "tundra_anchor"
+        "newName": "umber_lagoon"
       }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 671,
+          "column": 9
+        },
+        "end": {
+          "line": 671,
+          "column": 9
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "unroll-loop",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 45,
+          "column": 9
+        },
+        "end": {
+          "line": 45,
+          "column": 9
+        }
+      },
+      "options": {}
     },
     {
       "refactoring": "rename",
@@ -303,17 +237,385 @@
     {
       "refactoring": "extract-iife",
       "location": {
-        "file": "tests/test_time.py",
+        "file": "src/humanize/time.py",
         "start": {
-          "line": 864,
-          "column": 5
+          "line": 663,
+          "column": 17
         },
         "end": {
-          "line": 864,
-          "column": 27
+          "line": 664,
+          "column": 47
         }
       },
       "options": {}
+    },
+    {
+      "refactoring": "extract-method",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 71,
+          "column": 13
+        },
+        "end": {
+          "line": 72,
+          "column": 49
+        }
+      },
+      "options": {
+        "newName": "zephyr_falcon"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "tests/test_benchmarks.py",
+        "start": {
+          "line": 53,
+          "column": 73
+        },
+        "end": {
+          "line": 53,
+          "column": 75
+        }
+      },
+      "options": {
+        "name": "BASIN_DELTA"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 141,
+          "column": 9
+        },
+        "end": {
+          "line": 141,
+          "column": 40
+        }
+      },
+      "options": {
+        "newName": "cedar_amber"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 562,
+          "column": 5
+        },
+        "end": {
+          "line": 562,
+          "column": 5
+        }
+      },
+      "options": {
+        "newName": "juniper_umber"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 293,
+          "column": 9
+        },
+        "end": {
+          "line": 293,
+          "column": 28
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-method",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 595,
+          "column": 5
+        },
+        "end": {
+          "line": 595,
+          "column": 73
+        }
+      },
+      "options": {
+        "newName": "lagoon_ember"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 239,
+          "column": 48
+        },
+        "end": {
+          "line": 239,
+          "column": 65
+        }
+      },
+      "options": {
+        "name": "LAGOON_AMBER"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_time.py",
+        "start": {
+          "line": 415,
+          "column": 13
+        },
+        "end": {
+          "line": 415,
+          "column": 42
+        }
+      },
+      "options": {
+        "newName": "tundra_anchor"
+      }
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "src/humanize/filesize.py",
+        "start": {
+          "line": 110,
+          "column": 50
+        },
+        "end": {
+          "line": 110,
+          "column": 50
+        }
+      },
+      "options": {
+        "newName": "umber_orchid"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 180,
+          "column": 9
+        },
+        "end": {
+          "line": 180,
+          "column": 62
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 101,
+          "column": 49
+        },
+        "end": {
+          "line": 101,
+          "column": 50
+        }
+      },
+      "options": {
+        "name": "FJORD_EMBER"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 214,
+          "column": 20
+        },
+        "end": {
+          "line": 214,
+          "column": 67
+        }
+      },
+      "options": {
+        "newName": "zephyr_valley"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 484,
+          "column": 9
+        },
+        "end": {
+          "line": 484,
+          "column": 39
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 198,
+          "column": 23
+        },
+        "end": {
+          "line": 198,
+          "column": 27
+        }
+      },
+      "options": {
+        "name": "ANCHOR_UMBER"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 490,
+          "column": 9
+        },
+        "end": {
+          "line": 490,
+          "column": 33
+        }
+      },
+      "options": {
+        "newName": "tundra_meadow"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 202,
+          "column": 26
+        },
+        "end": {
+          "line": 202,
+          "column": 35
+        }
+      },
+      "options": {
+        "name": "QUARTZ_FJORD"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_i18n.py",
+        "start": {
+          "line": 317,
+          "column": 9
+        },
+        "end": {
+          "line": 317,
+          "column": 69
+        }
+      },
+      "options": {
+        "newName": "kestrel_basin"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 139,
+          "column": 34
+        },
+        "end": {
+          "line": 139,
+          "column": 40
+        }
+      },
+      "options": {
+        "name": "DUNE_ORCHID"
+      }
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 340,
+          "column": 12
+        },
+        "end": {
+          "line": 340,
+          "column": 37
+        }
+      },
+      "options": {
+        "newName": "tundra_summit"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 224,
+          "column": 30
+        },
+        "end": {
+          "line": 224,
+          "column": 38
+        }
+      },
+      "options": {
+        "name": "CANYON_BASIN"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/time.py",
+        "start": {
+          "line": 254,
+          "column": 26
+        },
+        "end": {
+          "line": 254,
+          "column": 42
+        }
+      },
+      "options": {
+        "name": "FJORD_RIPPLE"
+      }
+    },
+    {
+      "refactoring": "extract-constant",
+      "location": {
+        "file": "src/humanize/number.py",
+        "start": {
+          "line": 89,
+          "column": 38
+        },
+        "end": {
+          "line": 89,
+          "column": 39
+        }
+      },
+      "options": {
+        "name": "DELTA_BASIN"
+      }
     }
   ]
 }

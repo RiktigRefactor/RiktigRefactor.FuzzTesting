@@ -7,210 +7,257 @@
   "seed": 1,
   "actions": [
     {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 3751,
+          "column": 9
+        },
+        "end": {
+          "line": 3751,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "valley_umber"
+      }
+    },
+    {
       "refactoring": "extract-iife",
       "location": {
         "file": "tests/test_more.py",
         "start": {
-          "line": 1230,
+          "line": 6000,
           "column": 9
         },
         "end": {
-          "line": 1232,
+          "line": 6015,
           "column": 10
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "more_itertools/recipes.py",
+        "file": "tests/test_recipes.py",
         "start": {
-          "line": 929,
-          "column": 36
+          "line": 1557,
+          "column": 5
         },
         "end": {
-          "line": 929,
-          "column": 36
-        }
-      },
-      "options": {
-        "newName": "juniper_falcon"
-      }
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "tests/test_more.py",
-        "start": {
-          "line": 6970,
-          "column": 22
-        },
-        "end": {
-          "line": 6970,
-          "column": 22
-        }
-      },
-      "options": {
-        "newName": "beacon_quartz"
-      }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "tests/test_more.py",
-        "start": {
-          "line": 5074,
-          "column": 9
-        },
-        "end": {
-          "line": 5082,
-          "column": 14
+          "line": 1559,
+          "column": 24
         }
       },
       "options": {}
     },
     {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 4555,
+          "column": 9
+        },
+        "end": {
+          "line": 4555,
+          "column": 25
+        }
+      },
+      "options": {
+        "newName": "valley_valley"
+      }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 4683,
+          "column": 5
+        },
+        "end": {
+          "line": 4683,
+          "column": 5
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 2731,
+          "column": 9
+        },
+        "end": {
+          "line": 2731,
+          "column": 9
+        }
+      },
+      "options": {
+        "newName": "tundra_basin"
+      }
+    },
+    {
       "refactoring": "extract-iife",
       "location": {
         "file": "tests/test_more.py",
         "start": {
-          "line": 6645,
+          "line": 7198,
+          "column": 13
+        },
+        "end": {
+          "line": 7198,
+          "column": 26
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 3614,
+          "column": 17
+        },
+        "end": {
+          "line": 3615,
+          "column": 60
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_recipes.py",
+        "start": {
+          "line": 1113,
           "column": 9
         },
         "end": {
-          "line": 6646,
+          "line": 1113,
+          "column": 43
+        }
+      },
+      "options": {
+        "newName": "meadow_yarrow"
+      }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 5312,
+          "column": 5
+        },
+        "end": {
+          "line": 5312,
+          "column": 5
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "rename",
+      "location": {
+        "file": "tests/test_recipes.py",
+        "start": {
+          "line": 63,
+          "column": 26
+        },
+        "end": {
+          "line": 63,
+          "column": 26
+        }
+      },
+      "options": {
+        "newName": "orchid_island"
+      }
+    },
+    {
+      "refactoring": "extract-iife",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 5541,
+          "column": 9
+        },
+        "end": {
+          "line": 5545,
           "column": 43
         }
       },
       "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "extract-generator",
       "location": {
-        "file": "tests/test_more.py",
+        "file": "more_itertools/more.py",
         "start": {
-          "line": 4915,
+          "line": 1457,
+          "column": 13
+        },
+        "end": {
+          "line": 1457,
+          "column": 29
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_recipes.py",
+        "start": {
+          "line": 745,
+          "column": 32
+        },
+        "end": {
+          "line": 745,
+          "column": 65
+        }
+      },
+      "options": {
+        "newName": "orchid_zephyr"
+      }
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 5057,
           "column": 9
         },
         "end": {
-          "line": 4918,
-          "column": 51
+          "line": 5057,
+          "column": 9
         }
       },
       "options": {}
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 2026,
-          "column": 13
-        },
-        "end": {
-          "line": 2027,
-          "column": 78
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 2773,
-          "column": 21
-        },
-        "end": {
-          "line": 2773,
-          "column": 21
-        }
-      },
-      "options": {
-        "newName": "fjord_meadow"
-      }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 2800,
-          "column": 13
-        },
-        "end": {
-          "line": 2801,
-          "column": 31
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 1828,
-          "column": 30
-        },
-        "end": {
-          "line": 1828,
-          "column": 30
-        }
-      },
-      "options": {
-        "newName": "orchid_kestrel"
-      }
     },
     {
       "refactoring": "rename",
       "location": {
         "file": "tests/test_more.py",
         "start": {
-          "line": 3760,
-          "column": 26
-        },
-        "end": {
-          "line": 3760,
-          "column": 26
-        }
-      },
-      "options": {
-        "newName": "juniper_cedar"
-      }
-    },
-    {
-      "refactoring": "extract-iife",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 3792,
-          "column": 5
-        },
-        "end": {
-          "line": 3792,
-          "column": 71
-        }
-      },
-      "options": {}
-    },
-    {
-      "refactoring": "rename",
-      "location": {
-        "file": "more_itertools/more.py",
-        "start": {
-          "line": 3746,
+          "line": 2143,
           "column": 9
         },
         "end": {
-          "line": 3746,
+          "line": 2143,
           "column": 9
         }
       },
       "options": {
-        "newName": "cedar_island"
+        "newName": "nectar_dune"
       }
     },
     {
@@ -218,112 +265,149 @@
       "location": {
         "file": "tests/test_recipes.py",
         "start": {
-          "line": 1676,
-          "column": 13
+          "line": 788,
+          "column": 9
         },
         "end": {
-          "line": 1676,
-          "column": 41
+          "line": 789,
+          "column": 51
         }
       },
       "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-generator",
       "location": {
         "file": "tests/test_more.py",
         "start": {
-          "line": 543,
+          "line": 7216,
+          "column": 5
+        },
+        "end": {
+          "line": 7218,
+          "column": 24
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-variable",
+      "location": {
+        "file": "tests/test_more.py",
+        "start": {
+          "line": 303,
           "column": 9
         },
         "end": {
-          "line": 543,
-          "column": 9
+          "line": 303,
+          "column": 45
         }
       },
       "options": {
-        "newName": "grove_willow"
+        "newName": "amber_ember"
       }
     },
     {
-      "refactoring": "rename",
+      "refactoring": "introduce-guard-clause",
       "location": {
         "file": "more_itertools/more.py",
         "start": {
-          "line": 2424,
-          "column": 55
+          "line": 1679,
+          "column": 9
         },
         "end": {
-          "line": 2424,
-          "column": 55
+          "line": 1679,
+          "column": 9
         }
       },
-      "options": {
-        "newName": "umber_tundra"
-      }
+      "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-generator",
       "location": {
         "file": "more_itertools/more.py",
         "start": {
-          "line": 886,
-          "column": 26
+          "line": 1736,
+          "column": 17
         },
         "end": {
-          "line": 886,
-          "column": 26
+          "line": 1736,
+          "column": 39
         }
       },
-      "options": {
-        "newName": "ripple_harbor"
-      }
+      "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "tests/test_more.py",
+        "file": "more_itertools/more.py",
         "start": {
-          "line": 3501,
+          "line": 1566,
+          "column": 5
+        },
+        "end": {
+          "line": 1566,
+          "column": 5
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "extract-generator",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 1411,
+          "column": 5
+        },
+        "end": {
+          "line": 1418,
+          "column": 30
+        }
+      },
+      "options": {}
+    },
+    {
+      "refactoring": "introduce-guard-clause",
+      "location": {
+        "file": "more_itertools/more.py",
+        "start": {
+          "line": 4189,
           "column": 9
         },
         "end": {
-          "line": 3501,
+          "line": 4189,
           "column": 9
         }
       },
-      "options": {
-        "newName": "fjord_falcon"
-      }
+      "options": {}
     },
     {
-      "refactoring": "rename",
+      "refactoring": "extract-generator",
       "location": {
         "file": "tests/test_more.py",
         "start": {
-          "line": 5856,
-          "column": 26
+          "line": 360,
+          "column": 17
         },
         "end": {
-          "line": 5856,
-          "column": 26
+          "line": 360,
+          "column": 28
         }
       },
-      "options": {
-        "newName": "zephyr_lagoon"
-      }
+      "options": {}
     },
     {
-      "refactoring": "extract-iife",
+      "refactoring": "introduce-guard-clause",
       "location": {
-        "file": "tests/test_more.py",
+        "file": "more_itertools/more.py",
         "start": {
-          "line": 6428,
-          "column": 9
+          "line": 4093,
+          "column": 5
         },
         "end": {
-          "line": 6437,
-          "column": 10
+          "line": 4093,
+          "column": 5
         }
       },
       "options": {}
