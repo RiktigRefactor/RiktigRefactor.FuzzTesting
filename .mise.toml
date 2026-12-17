@@ -1,5 +1,5 @@
 [tools]
-dotnet = "11.0.100"
+dotnet = "11.0.101"
 node = "24.24.0"
 "npm:markdownlint-cli2" = "0.24.2"
 
