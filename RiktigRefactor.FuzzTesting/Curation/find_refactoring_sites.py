@@ -12,10 +12,12 @@ import json
 import re
 import sys
 import warnings
+from collections import Counter
 from pathlib import Path
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Lambda)
+LOOPS = (ast.For, ast.AsyncFor, ast.While)
 JUMPS = (ast.Return, ast.Raise, ast.Break, ast.Continue)
 EXPRESSIONS_WORTH_NAMING = (ast.Attribute, ast.BinOp, ast.Call, ast.Compare, ast.Subscript, ast.UnaryOp)
 
@@ -97,6 +99,36 @@ def variable_sites(source, function):
         yield source.at_cursor(refactoring, source.start_of(target))
 
 
+def split_variable_sites(source, function):
+    """Assignments outside loops to variables of the function that are bound more than once, counting a parameter as bound."""
+    parameters = [parameter.arg for parameter in parameters_of(function)]
+    stores = [node.id for node in ast.walk(function) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)]
+    times_bound = Counter([*parameters, *stores])
+    in_loops = {
+        id(inner)
+        for loop in ast.walk(function)
+        if isinstance(loop, LOOPS)
+        for statement in loop.body
+        for inner in ast.walk(statement)
+    }
+    for statement in statements_outside_nested_scopes(function):
+        target = single_name_target(statement)
+        if target is not None and times_bound[target.id] > 1 and id(statement) not in in_loops:
+            yield source.at_cursor("split-variable", source.start_of(target), {"newName": None})
+
+
+def is_made_of_literals(condition):
+    parts = (ast.Constant, ast.BoolOp, ast.UnaryOp, ast.Compare, ast.boolop, ast.unaryop, ast.cmpop)
+    return all(isinstance(node, parts) for node in ast.walk(condition))
+
+
+def simplify_constant_condition_sites(source, tree):
+    """Each if and elif whose condition is made of literals."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.If) and is_made_of_literals(node.test):
+            yield source.at_cursor("simplify-constant-condition", source.start_of(node))
+
+
 def return_from_each_branch_sites(source, tree):
     for node in ast.walk(tree):
         for _, block in ast.iter_fields(node):
@@ -127,6 +159,7 @@ def function_sites(source, names_called_with_literals, names_called_with_self):
         if not isinstance(function, FUNCTIONS):
             continue
         yield from variable_sites(source, function)
+        yield from split_variable_sites(source, function)
         for node in ast.walk(function):
             if node is not function and isinstance(node, FUNCTIONS):
                 yield source.at_cursor("move-to-module-level", source.name_of_definition(node))
@@ -388,6 +421,7 @@ def find_sites(sources):
         ]
         yield from return_from_each_branch_sites(source, source.tree)
         yield from unroll_loop_sites(source, source.tree)
+        yield from simplify_constant_condition_sites(source, source.tree)
         yield from function_sites(source, names_called_with_literals, names_called_with_self)
         yield from inline_function_sites(source, module_function_names)
         yield from extraction_sites(source)

@@ -155,6 +155,23 @@ public class RiktigPyIntegrationTests : IDisposable
                     return self.step()
 
 
+            def sum_of_successors(first, second):
+                successor = first + 1
+                total = successor
+                successor = second + 1
+                return total + successor
+
+
+            def unit_name():
+                if 1 == 2:
+                    name = "inch"
+                elif 2 == 2:
+                    name = "meter"
+                else:
+                    name = "mile"
+                return name
+
+
             def doubled_count():
                 return Doubler.double(Counter().advance()) + Doubler().triple(1)
             """),
@@ -181,7 +198,9 @@ public class RiktigPyIntegrationTests : IDisposable
                 scaled,
                 shout,
                 sign,
+                sum_of_successors,
                 twice,
+                unit_name,
                 welcome,
             )
 
@@ -204,6 +223,8 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert half_area(2, 3) == 3
                 assert scaled(4) == 4
                 assert doubled_count() == 5
+                assert sum_of_successors(1, 2) == 5
+                assert unit_name() == "meter"
 
 
             check()
