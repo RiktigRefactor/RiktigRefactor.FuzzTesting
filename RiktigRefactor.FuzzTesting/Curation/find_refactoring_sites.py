@@ -85,7 +85,7 @@ def single_name_target(statement):
 
 
 def variable_sites(source, function):
-    """Inline Variable and Remove dead assignment, for variables of the function that are bound once."""
+    """Inline Variable and Remove Dead Assignment, for variables of the function that are bound once."""
     names = [node for node in ast.walk(function) if isinstance(node, ast.Name)]
     for statement in ast.walk(function):
         target = single_name_target(statement)
