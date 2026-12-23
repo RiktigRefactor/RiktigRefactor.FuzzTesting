@@ -289,6 +289,70 @@ def introduce_guard_clause_sites(source):
                     yield source.at_cursor("introduce-guard-clause", source.start_of(statement))
 
 
+def is_elif(source, statement):
+    line = source.lines[statement.lineno - 1].encode("utf-8")
+    return line.startswith(b"elif", statement.col_offset)
+
+
+def is_nested_if_without_else(statement):
+    inner = statement.body[0]
+    return len(statement.body) == 1 and isinstance(inner, ast.If) and not statement.orelse and not inner.orelse
+
+
+def nested_condition_sites(source):
+    """Split And-Condition and Join Nested Ifs: each if and elif without else that has such a condition or body."""
+    for node in ast.walk(source.tree):
+        if not isinstance(node, ast.If) or node.orelse:
+            continue
+        if isinstance(node.test, ast.BoolOp) and isinstance(node.test.op, ast.And):
+            yield source.at_cursor("split-and-condition", source.start_of(node))
+        if is_nested_if_without_else(node):
+            yield source.at_cursor("join-nested-ifs", source.start_of(node))
+
+
+def branches_with_else(source, statement):
+    """The blocks of an if statement and its elif and else clauses, or an empty list when it has no else."""
+    branches = [statement.body]
+    while statement.orelse:
+        if not is_elif(source, statement.orelse[0]):
+            return [*branches, statement.orelse]
+        statement = statement.orelse[0]
+        branches.append(statement.body)
+    return []
+
+
+def branch_end_sites(source):
+    """Consolidate Duplicate Conditional Fragments and Move Statement into Branches, for each if statement with an else."""
+    for _, block in statement_blocks(source.tree):
+        for index, statement in enumerate(block):
+            if not isinstance(statement, ast.If) or is_elif(source, statement):
+                continue
+            branches = branches_with_else(source, statement)
+            if len({ast.dump(branch[-1]) for branch in branches}) == 1:
+                yield source.at_cursor("consolidate-duplicate-conditional-fragments", source.start_of(statement))
+            if branches and index + 1 < len(block):
+                yield source.at_cursor("move-statement-into-branches", source.start_of(block[index + 1]))
+
+
+def compares_with_a_literal(statement):
+    test = statement.test
+    if not isinstance(test, ast.Compare) or not isinstance(test.ops[0], ast.Eq):
+        return False
+    return any(isinstance(operand, ast.Constant) for operand in [test.left, *test.comparators])
+
+
+def chain_exclusive_ifs_sites(source):
+    """Each if statement right before another one, when both compare with a literal.
+
+    Few variables hold only literals, so the option assumes that the others have no unusual __eq__, which is rare.
+    """
+    for _, block in statement_blocks(source.tree):
+        for first, second in zip(block, block[1:]):
+            are_ifs = isinstance(first, ast.If) and isinstance(second, ast.If)
+            if are_ifs and compares_with_a_literal(first) and compares_with_a_literal(second):
+                yield source.at_cursor("chain-exclusive-ifs", source.start_of(first), {"allowCustomEquality": True})
+
+
 def remove_unused_import_sites(source):
     """Names imported anywhere in the file, such as in a function or in `if TYPE_CHECKING:`, that nothing in the file reads."""
     names_read = {node.id for node in ast.walk(source.tree) if isinstance(node, ast.Name)}
@@ -427,6 +491,9 @@ def find_sites(sources):
         yield from extraction_sites(source)
         yield from extract_generator_sites(source)
         yield from introduce_guard_clause_sites(source)
+        yield from nested_condition_sites(source)
+        yield from branch_end_sites(source)
+        yield from chain_exclusive_ifs_sites(source)
         yield from remove_unused_import_sites(source)
         yield from replace_duplicate_function_sites(source)
         yield from extract_object_from_arguments_sites(source)

@@ -172,6 +172,47 @@ public class RiktigPyIntegrationTests : IDisposable
                 return name
 
 
+            def is_digit(number):
+                if number >= 0 and number < 10:
+                    return True
+                return False
+
+
+            def is_teen(age):
+                if age > 12:
+                    if age < 20:
+                        return True
+                return False
+
+
+            def log_parity(number, log):
+                if number % 2 == 0:
+                    parity = "even"
+                    log.append(parity)
+                else:
+                    parity = "odd"
+                    log.append(parity)
+                return log
+
+
+            def parity_name(number):
+                if number % 2 == 0:
+                    parity = "even"
+                else:
+                    parity = "odd"
+                parity += " number"
+                return parity
+
+
+            def love_or_fifteen(points):
+                name = "other"
+                if points == 0:
+                    name = "Love"
+                if points == 1:
+                    name = "Fifteen"
+                return name
+
+
             def doubled_count():
                 return Doubler.double(Counter().advance()) + Doubler().triple(1)
             """),
@@ -192,8 +233,13 @@ public class RiktigPyIntegrationTests : IDisposable
                 doubled_count,
                 countdown,
                 half_area,
+                is_digit,
+                is_teen,
+                log_parity,
+                love_or_fifteen,
                 nine,
                 order_total,
+                parity_name,
                 perimeter,
                 scaled,
                 shout,
@@ -225,6 +271,11 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert doubled_count() == 5
                 assert sum_of_successors(1, 2) == 5
                 assert unit_name() == "meter"
+                assert is_digit(3) and not is_digit(-1) and not is_digit(10)
+                assert is_teen(15) and not is_teen(12) and not is_teen(20)
+                assert log_parity(3, log_parity(2, [])) == ["even", "odd"]
+                assert parity_name(1) == "odd number" and parity_name(2) == "even number"
+                assert [love_or_fifteen(points) for points in (0, 1, 2)] == ["Love", "Fifteen", "other"]
 
 
             check()
@@ -292,6 +343,7 @@ public class RiktigPyIntegrationTests : IDisposable
     /// <summary>
     /// Every refactoring that riktig-py's registry lists, which this project is written to suit,
     /// so a refactoring added to riktig-py fails this test until curation has places to try it.
+    /// Curation may also have places for a refactoring that the sibling clone does not have yet; riktig-py gives an error for those, and curation skips them.
     /// </summary>
     [Fact]
     public async Task CurationHasPlacesToTryEveryRefactoringOfRiktigPy()
@@ -302,7 +354,7 @@ public class RiktigPyIntegrationTests : IDisposable
         var sites = await new RefactoringSiteFinder("python").FindAsync(this._workspace.Path, Files, cancellationToken);
         var withCandidates = new CandidateGenerator(Files, seed: 1, sites).RefactoringsWithCandidates;
 
-        Assert.Equal(expected, withCandidates.Order(StringComparer.Ordinal));
+        Assert.Empty(expected.Except(withCandidates));
     }
 
     /// <returns>The names in riktig-py's registry, riktigrefactor.refactorings, but those that curation does not try.</returns>
