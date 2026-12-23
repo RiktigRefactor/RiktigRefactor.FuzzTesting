@@ -41,7 +41,7 @@ Each entry is a JSON file under `corpus/<language>/`, named `<owner>__<repo>.jso
 - `baseCommit` is a commit on the fork: `upstreamCommit` plus the trimmed CI workflow (see [Forks](#forks)).
 - `workflow` names the workflow under `.github/workflows` whose result decides pass or fail.
 - `seed` is the seed that curation picked the candidate refactorings with.
-- `actions` are [protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/protocol.md) requests without `workspace`.
+- `actions` are [protocol](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/request-and-result-protocol.md) requests without `workspace`.
   Their locations refer to `baseCommit`, and are applied together as one batch with snapshot semantics.
 
 ### Choosing projects
