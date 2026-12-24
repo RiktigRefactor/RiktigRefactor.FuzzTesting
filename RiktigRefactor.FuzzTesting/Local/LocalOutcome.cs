@@ -14,6 +14,7 @@ public enum LocalVerdict
     Stale,
 }
 
+/// <param name="Refusals">How often each "refactoring: reason code" refused.</param>
 /// <param name="Guilty">The first step after which the tests fail, when the verdict is <see cref="LocalVerdict.Broken"/>.</param>
 /// <param name="GuiltyDiff">What that step changed.</param>
 public record LocalOutcome(
@@ -23,6 +24,7 @@ public record LocalOutcome(
     IReadOnlyList<AppliedStep> Steps,
     IReadOnlyList<ToolAttempt> Errors,
     IReadOnlyList<RoundTripResult> RoundTrips,
+    IReadOnlyDictionary<string, int> Refusals,
     AppliedStep? Guilty = null,
     string? GuiltyDiff = null,
     string? TestOutput = null);

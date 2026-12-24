@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.ExternalTools;
 
@@ -8,7 +9,7 @@ namespace RiktigRefactor.FuzzTesting.Local;
 /// Applies random refactorings, one after another, to a clone of a checkout, and compares the project's own tests before and after.
 /// When they fail afterwards, finds the first refactoring that breaks them.
 /// </summary>
-public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log)
+public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log)
 {
     const int TestOutputLength = 4000;
 
@@ -130,6 +131,11 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
             session.Errors.Add(attempt);
         }
 
+        if (attempt.Outcome == ToolOutcome.Refused)
+        {
+            session.CountRefusal(action.Refactoring, attempt.Output);
+        }
+
         if (attempt.Outcome != ToolOutcome.Applied)
         {
             return false;
@@ -239,6 +245,9 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
         return output.Length <= TestOutputLength ? output : output[^TestOutputLength..];
     }
 
+    [GeneratedRegex("\"code\"\\s*:\\s*\"([a-z0-9-]+)\"")]
+    private static partial Regex RefusalCodePattern();
+
     class Session(string clone, LocalRequest request)
     {
         public string Clone => clone;
@@ -253,6 +262,17 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
 
         public List<RoundTripResult> RoundTrips { get; } = [];
 
+        public SortedDictionary<string, int> Refusals { get; } = new(StringComparer.Ordinal);
+
+        public void CountRefusal(string refactoring, string output)
+        {
+            foreach (var code in RefusalCodePattern().Matches(output).Select(match => match.Groups[1].Value).Distinct())
+            {
+                var key = $"{refactoring}: {code}";
+                Refusals[key] = Refusals.GetValueOrDefault(key) + 1;
+            }
+        }
+
         public bool Wants(RefactoringAction action)
         {
             if (request.RoundTrip)
@@ -263,6 +283,6 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
             return request.Refactorings.Count == 0 || request.Refactorings.Contains(action.Refactoring);
         }
 
-        public LocalOutcome Outcome(LocalVerdict verdict, string commit, AppliedStep? guilty = null, string? diff = null, string? testOutput = null) => new(verdict, commit, Tried, Steps, Errors, RoundTrips, guilty, diff, testOutput);
+        public LocalOutcome Outcome(LocalVerdict verdict, string commit, AppliedStep? guilty = null, string? diff = null, string? testOutput = null) => new(verdict, commit, Tried, Steps, Errors, RoundTrips, Refusals, guilty, diff, testOutput);
     }
 }

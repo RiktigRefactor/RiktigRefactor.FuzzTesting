@@ -34,6 +34,11 @@ public record LocalReport(string Language, int Seed, string? ToolCommit, LocalOu
             text.AppendLine(CultureInfo.InvariantCulture, $"  round trip {group.Key}: {group.Count()}");
         }
 
+        foreach (var (refusal, count) in Outcome.Refusals.OrderByDescending(pair => pair.Value).Take(10))
+        {
+            text.AppendLine(CultureInfo.InvariantCulture, $"  refused, {refusal}: {count}");
+        }
+
         if (Outcome.Guilty is not null)
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"The tests fail from this refactoring on: {Outcome.Guilty.Command}");

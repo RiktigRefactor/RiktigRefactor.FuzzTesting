@@ -58,6 +58,14 @@ public class LocalRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task CountsTheReasonsForRefusals()
+    {
+        var outcome = await RunAsync(Sites("refused"));
+
+        Assert.Equal(1, outcome.Refusals["refused: non-local-control-flow"]);
+    }
+
+    [Fact]
     public async Task TheSameSeedAppliesTheSameRefactoringsInTheSameOrder()
     {
         var first = await RunAsync(Sites("one", "two", "three", "four"));
@@ -111,6 +119,11 @@ public class LocalRunnerTests : IDisposable
     {
         public async Task<ToolAttempt> ApplyAsync(string checkout, RefactoringAction action, CancellationToken cancellationToken)
         {
+            if (action.Refactoring == "refused")
+            {
+                return new ToolAttempt(ToolOutcome.Refused, "fake refused", """{ "status": "refused", "reasons": [ { "code": "non-local-control-flow" } ] }""");
+            }
+
             if (action.Refactoring == "crashes")
             {
                 return new ToolAttempt(ToolOutcome.Error, $"fake {action.Refactoring}", "boom");

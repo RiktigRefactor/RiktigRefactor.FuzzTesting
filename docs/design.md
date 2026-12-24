@@ -166,7 +166,7 @@ The test command runs the project's code on this machine, so only test projects 
    A request that the tool fails on, without refusing it, is a **tool error**.
 1. Run `--test` again.
    If it fails, but still passes on the unchanged code, find the first refactoring after which it fails, by replaying shorter prefixes, and report it with its diff.
-1. Print the verdict, and write it with the seed and every applied command to `report.json` in the output directory.
+1. Print the verdict, and write it with the seed and every applied command to `report.json` in the output directory, with a count of the reasons for the refusals.
 
 The verdicts are **Passed** (exit 0), **Broken** and **ToolError** (exit 1), and **Stale** (exit 3).
 
