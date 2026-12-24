@@ -2,6 +2,7 @@
 using RiktigRefactor.FuzzTesting.Corpus;
 using RiktigRefactor.FuzzTesting.Curation;
 using RiktigRefactor.FuzzTesting.ExternalTools;
+using RiktigRefactor.FuzzTesting.Local;
 using RiktigRefactor.FuzzTesting.Running;
 
 var corpusDirectoryArgument = new Argument<string>("corpus-directory") { Description = "The directory that holds the corpus entries." };
@@ -71,7 +72,54 @@ runCommand.SetAction((parseResult, cancellationToken) =>
     return Run(entryPath, request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), parseResult.GetValue(riktigPyCommitOption), cancellationToken);
 });
 
-var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand, runCommand };
+var languageOption = new Option<string>("--language") { Description = "The language of the checkout: csharp or python.", Required = true };
+languageOption.AcceptOnlyFromAmong("csharp", "python");
+var checkoutOption = new Option<string>("--checkout") { Description = "The git repository to test; its HEAD is cloned, so it is not changed.", Required = true };
+var toolOption = new Option<string>("--tool") { Description = "The riktig-cs or riktig-py executable.", Required = true };
+var toolCommitOption = new Option<string?>("--tool-commit") { Description = "The commit that the tool was built from, for the report." };
+var workspaceOption = new Option<string>("--workspace") { Description = "For C#, the .sln, .slnx or .csproj to load, relative to the checkout.", DefaultValueFactory = _ => "." };
+var testOption = new Option<string>("--test") { Description = "The command line that builds and tests the project, run in the clone.", Required = true };
+var setupOption = new Option<string?>("--setup") { Description = "A command line run once in the clone before the tests." };
+var testTimeoutOption = new Option<int>("--test-timeout") { Description = "How many seconds one run of the setup or the tests may take.", DefaultValueFactory = _ => 900 };
+var localSeedOption = new Option<int>("--seed") { Description = "The seed for picking refactorings; the same seed, checkout and tool repeat a run. The default is random.", DefaultValueFactory = _ => Random.Shared.Next() };
+var countOption = new Option<int>("--count") { Description = "How many refactorings to apply.", DefaultValueFactory = _ => 20 };
+var maxTriesOption = new Option<int>("--max-tries") { Description = "How many candidates to try at most, refused ones included.", DefaultValueFactory = _ => 200 };
+var refactoringOption = new Option<string[]>("--refactoring") { Description = "A refactoring to try; repeat for several. The default is all of them." };
+var roundTripOption = new Option<bool>("--round-trip") { Description = "C# only: apply Make Method Static, each followed by Convert Static Method to Instance Method." };
+var outputOption = new Option<string?>("--output") { Description = "The directory for the clone and report.json. The default is a new temporary directory." };
+var localCommand = new Command("local", "Apply random refactorings to a clone of a checkout, and run the project's tests before and after. Needs no fork or token.")
+{
+    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, outputOption,
+};
+localCommand.Validators.Add(result =>
+{
+    if (result.GetValue(roundTripOption) && result.GetValue(languageOption) != "csharp")
+    {
+        result.AddError("--round-trip is for C# only: Convert Static Method to Instance Method does not accept the @staticmethod that Make Method Static gives in Python.");
+    }
+});
+localCommand.SetAction((parseResult, cancellationToken) =>
+{
+    var request = new LocalRequest(
+        parseResult.GetRequiredValue(checkoutOption),
+        Path.GetFullPath(parseResult.GetValue(outputOption) ?? Directory.CreateTempSubdirectory("riktig-fuzz-").FullName),
+        parseResult.GetValue(setupOption),
+        parseResult.GetRequiredValue(testOption),
+        TimeSpan.FromSeconds(parseResult.GetValue(testTimeoutOption)),
+        parseResult.GetValue(localSeedOption),
+        parseResult.GetValue(countOption),
+        parseResult.GetValue(maxTriesOption),
+        parseResult.GetValue(refactoringOption) ?? [],
+        parseResult.GetValue(roundTripOption));
+    var language = parseResult.GetRequiredValue(languageOption);
+    var toolPath = Path.GetFullPath(parseResult.GetRequiredValue(toolOption));
+    var timeLimit = TimeSpan.FromMinutes(3);
+    IRefactoringTool tool = language == "csharp" ? new RiktigCsTool(toolPath, parseResult.GetRequiredValue(workspaceOption), timeLimit) : new RiktigPyTool(toolPath, timeLimit);
+    ICandidateSource candidates = language == "csharp" ? new CSharpCandidateSource() : new PythonCandidateSource(new RefactoringSiteFinder(parseResult.GetRequiredValue(pythonOption)));
+    return Local(language, request, tool, candidates, parseResult.GetValue(toolCommitOption), cancellationToken);
+});
+
+var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand, runCommand, localCommand };
 return await rootCommand.Parse(args).InvokeAsync();
 
 static int Validate(string corpusDirectory)
@@ -104,6 +152,17 @@ static async Task<int> Run(string entryPath, RunRequest request, string riktigPy
         await File.AppendAllTextAsync(summaryPath, report.ToMarkdown(), cancellationToken);
     }
 
+    return report.ExitCode;
+}
+
+static async Task<int> Local(string language, LocalRequest request, IRefactoringTool tool, ICandidateSource candidates, string? toolCommit, CancellationToken cancellationToken)
+{
+    var runner = new LocalRunner(tool, candidates, new ShellCommand(), Console.Error);
+    var report = new LocalReport(language, request.Seed, toolCommit, await runner.RunAsync(request, cancellationToken));
+    var reportPath = Path.Combine(request.WorkDirectory, "report.json");
+    await File.WriteAllTextAsync(reportPath, report.ToJson(), cancellationToken);
+    Console.Write(report.ToText());
+    Console.WriteLine($"Wrote {reportPath}");
     return report.ExitCode;
 }
 

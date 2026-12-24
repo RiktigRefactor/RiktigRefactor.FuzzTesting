@@ -1,0 +1,226 @@
+﻿using System.Text.Json.Nodes;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+using RiktigRefactor.FuzzTesting.Corpus;
+using RiktigRefactor.FuzzTesting.Curation;
+using RiktigRefactor.FuzzTesting.ExternalTools;
+
+namespace RiktigRefactor.FuzzTesting.Local;
+
+/// <summary>Finds candidates by the syntax of the tracked C# files; the tool decides which of them it accepts.</summary>
+public class CSharpCandidateSource : ICandidateSource
+{
+    const int MaxStatementsPerExtraction = 3;
+
+    public async Task<IReadOnlyList<RefactoringAction>> FindAsync(string checkout, int seed, CancellationToken cancellationToken)
+    {
+        var files = new List<(string Path, string Text)>();
+        foreach (var path in await Git.ListTrackedFilesAsync(checkout, "*.cs", cancellationToken))
+        {
+            if (!IsGenerated(path))
+            {
+                files.Add((path, await File.ReadAllTextAsync(Path.Combine(checkout, path), cancellationToken)));
+            }
+        }
+
+        return Find(files, seed);
+    }
+
+    public static IReadOnlyList<RefactoringAction> Find(IReadOnlyList<(string Path, string Text)> files, int seed)
+    {
+        var random = new Random(seed);
+        var trees = files.Select(file => (file.Path, Tree: CSharpSyntaxTree.ParseText(file.Text))).ToList();
+        var namesInUse = trees.SelectMany(file => file.Tree.GetRoot().DescendantTokens()).Where(token => token.IsKind(SyntaxKind.IdentifierToken)).Select(token => token.ValueText);
+        var names = new FreshNameGenerator(random, namesInUse);
+        var staticClasses = trees.SelectMany(file => file.Tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()).Where(type => type.Modifiers.Any(SyntaxKind.StaticKeyword)).Select(QualifiedName).ToList();
+        var sites = new List<RefactoringAction>();
+        foreach (var (path, tree) in trees)
+        {
+            var file = new SourceFile(path, tree.GetText(), sites, names, random);
+            foreach (var node in tree.GetRoot().DescendantNodes())
+            {
+                file.Add(node, staticClasses);
+            }
+        }
+
+        return sites;
+    }
+
+    static bool IsGenerated(string path) => path.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)
+        || path.Split('/').Any(part => part is "obj" or "bin");
+
+    static string QualifiedName(ClassDeclarationSyntax type) => string.Join('.', type.AncestorsAndSelf()
+        .Select(node => node switch
+        {
+            BaseNamespaceDeclarationSyntax space => space.Name.ToString(),
+            TypeDeclarationSyntax outer => outer.Identifier.Text,
+            _ => null,
+        })
+        .OfType<string>()
+        .Reverse());
+
+    class SourceFile(string path, SourceText text, List<RefactoringAction> sites, FreshNameGenerator names, Random random)
+    {
+        public void Add(SyntaxNode node, IReadOnlyList<string> staticClasses)
+        {
+            switch (node)
+            {
+                case MethodDeclarationSyntax method:
+                    AddMethod(method, staticClasses);
+                    break;
+                case BlockSyntax block:
+                    AddStatementRuns(block);
+                    break;
+                case StatementSyntax or UsingDirectiveSyntax:
+                    AddStatement(node);
+                    break;
+                case VariableDeclaratorSyntax { Parent.Parent: LocalDeclarationStatementSyntax } local:
+                    AddLocal(local);
+                    break;
+                case ExpressionSyntax expression:
+                    AddExpression(expression);
+                    break;
+                case ParameterSyntax parameter:
+                    AtCursor("replace-parameter-with-value", parameter.Identifier);
+                    Rename(parameter.Identifier);
+                    break;
+                case BaseTypeDeclarationSyntax type:
+                    Rename(type.Identifier);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<string> staticClasses)
+        {
+            Rename(method.Identifier);
+            var parameters = method.ParameterList.Parameters.Select(parameter => parameter.Identifier.Text).ToList();
+            if (method.Modifiers.Any(SyntaxKind.StaticKeyword))
+            {
+                foreach (var parameter in parameters)
+                {
+                    AtCursor("convert-to-instance-method", method.Identifier, new JsonObject { ["receiver"] = parameter });
+                }
+
+                if (staticClasses.Count > 0)
+                {
+                    AtCursor("move-static-member", method.Identifier, new JsonObject { ["target"] = staticClasses[random.Next(staticClasses.Count)] });
+                }
+            }
+            else
+            {
+                AtCursor("make-method-static", method.Identifier);
+            }
+
+            if (parameters.Count >= 2)
+            {
+                var reordered = new JsonArray([.. parameters.AsEnumerable().Reverse().Select(name => JsonValue.Create(name))]);
+                AtCursor("reorder-parameters", method.Identifier, new JsonObject { ["parameters"] = reordered });
+                var grouped = new JsonArray([.. parameters.Take(2).Select(name => JsonValue.Create(name))]);
+                AtCursor("extract-object-from-arguments", method.Identifier, new JsonObject { ["parameters"] = grouped, ["typeName"] = names.NewNameFor("Value") });
+            }
+        }
+
+        void AddStatementRuns(BlockSyntax block)
+        {
+            for (var first = 0; first < block.Statements.Count; first++)
+            {
+                var last = Math.Min(block.Statements.Count - 1, first + random.Next(MaxStatementsPerExtraction));
+                var span = TextSpan.FromBounds(block.Statements[first].SpanStart, block.Statements[last].Span.End);
+                Over("extract-method", span, new JsonObject { ["newName"] = names.NewNameFor("Value") });
+                Over("extract-iife", span);
+            }
+        }
+
+        void AddStatement(SyntaxNode node)
+        {
+            switch (node)
+            {
+                case IfStatementSyntax ifStatement:
+                    AtCursor("introduce-guard-clause", ifStatement.IfKeyword);
+                    AtCursor("split-and-condition", ifStatement.IfKeyword);
+                    AtCursor("join-nested-ifs", ifStatement.IfKeyword);
+                    AtCursor("chain-exclusive-ifs", ifStatement.IfKeyword);
+                    AtCursor("consolidate-duplicate-conditional-fragments", ifStatement.IfKeyword);
+                    AtCursor("return-from-each-branch", ifStatement.IfKeyword);
+                    break;
+                case ForStatementSyntax or ForEachStatementSyntax:
+                    AtCursor("unroll-loop", node.GetFirstToken());
+                    break;
+                case UsingDirectiveSyntax:
+                    AtCursor("remove-unused-using", node.GetFirstToken());
+                    break;
+                default:
+                    break;
+            }
+
+            if (node.Parent is BlockSyntax block && node is StatementSyntax statement && block.Statements.IndexOf(statement) is var index and > 0 && block.Statements[index - 1] is IfStatementSyntax)
+            {
+                AtCursor("move-statement-into-branches", node.GetFirstToken());
+            }
+        }
+
+        void AddLocal(VariableDeclaratorSyntax local)
+        {
+            AtCursor("inline-variable", local.Identifier);
+            AtCursor("remove-dead-assignment", local.Identifier);
+            Rename(local.Identifier);
+        }
+
+        void AddExpression(ExpressionSyntax expression)
+        {
+            switch (expression)
+            {
+                case LiteralExpressionSyntax:
+                    Over("extract-constant", expression.Span, new JsonObject { ["name"] = names.NewNameFor("Value") });
+                    break;
+                case InvocationExpressionSyntax invocation:
+                    var called = invocation.Expression is MemberAccessExpressionSyntax member ? member.Name : invocation.Expression;
+                    AtCursor("inline-function", called.GetFirstToken());
+                    OverExpression(expression);
+                    break;
+                case BinaryExpressionSyntax or MemberAccessExpressionSyntax or ElementAccessExpressionSyntax or ObjectCreationExpressionSyntax or ConditionalExpressionSyntax:
+                    OverExpression(expression);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void OverExpression(ExpressionSyntax expression)
+        {
+            Over("extract-variable", expression.Span, new JsonObject { ["name"] = CamelCase(names.NewNameFor("Value")) });
+            Over("extract-iife", expression.Span);
+        }
+
+        void Rename(SyntaxToken identifier)
+        {
+            var name = names.NewNameFor("Value");
+
+            // Keep the case of the old name's first letter, so that a project's naming analyzers still pass.
+            AtCursor("rename", identifier, new JsonObject { ["newName"] = char.IsUpper(identifier.ValueText.TrimStart('_').FirstOrDefault()) ? name : CamelCase(name) });
+        }
+
+        static string CamelCase(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+
+        void AtCursor(string refactoring, SyntaxToken token, JsonObject? options = null)
+        {
+            var position = ProtocolPosition(token.SpanStart);
+            sites.Add(new RefactoringAction(refactoring, new Corpus.Location(path, position, position), options ?? []));
+        }
+
+        void Over(string refactoring, TextSpan span, JsonObject? options = null) => sites.Add(new RefactoringAction(refactoring, new Corpus.Location(path, ProtocolPosition(span.Start), ProtocolPosition(span.End)), options ?? []));
+
+        /// <summary>A protocol position counts Unicode scalar values, not UTF-16 code units.</summary>
+        Position ProtocolPosition(int offset)
+        {
+            var line = text.Lines.GetLineFromPosition(offset);
+            var before = text.ToString(TextSpan.FromBounds(line.Start, offset));
+            return new Position(line.LineNumber + 1, before.EnumerateRunes().Count() + 1);
+        }
+    }
+}

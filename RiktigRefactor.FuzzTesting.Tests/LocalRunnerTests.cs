@@ -1,0 +1,121 @@
+﻿using RiktigRefactor.FuzzTesting.Corpus;
+using RiktigRefactor.FuzzTesting.ExternalTools;
+using RiktigRefactor.FuzzTesting.Local;
+
+namespace RiktigRefactor.FuzzTesting.Tests;
+
+public class LocalRunnerTests : IDisposable
+{
+    readonly TemporaryDirectory _directory = new();
+    readonly string _checkout;
+
+    public LocalRunnerTests()
+    {
+        this._checkout = $"{this._directory.Path}/checkout";
+        Directory.CreateDirectory(this._checkout);
+        File.WriteAllText($"{this._checkout}/code.txt", string.Empty);
+        RunGit("init", "--quiet");
+        RunGit("add", "--all");
+        RunGit("-c", "user.name=Upstream", "-c", "user.email=upstream@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Base");
+    }
+
+    [Fact]
+    public async Task PassesWhenTheTestsPassAfterTheRefactorings()
+    {
+        var outcome = await RunAsync(Sites("one", "two"));
+
+        Assert.Equal(LocalVerdict.Passed, outcome.Verdict);
+        Assert.Equal(["one", "two"], outcome.Steps.Select(step => step.Action.Refactoring).Order());
+        Assert.Empty(File.ReadAllText($"{this._checkout}/code.txt"));
+    }
+
+    [Fact]
+    public async Task NamesTheRefactoringThatBreaksTheTests()
+    {
+        var outcome = await RunAsync(Sites("one", "two", "breaks", "three", "four"));
+
+        Assert.Equal(LocalVerdict.Broken, outcome.Verdict);
+        Assert.Equal("breaks", outcome.Guilty!.Action.Refactoring);
+        Assert.Contains("+breaks", outcome.GuiltyDiff, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task IsStaleWhenTheTestsFailBeforeAnyRefactoring()
+    {
+        var outcome = await RunAsync(Sites("one"), new FakeTests(_ => false));
+
+        Assert.Equal(LocalVerdict.Stale, outcome.Verdict);
+        Assert.Empty(outcome.Steps);
+    }
+
+    [Fact]
+    public async Task ReportsAToolErrorEvenWhenTheTestsPass()
+    {
+        var outcome = await RunAsync(Sites("one", "crashes"));
+
+        Assert.Equal(LocalVerdict.ToolError, outcome.Verdict);
+        Assert.Equal("fake crashes", Assert.Single(outcome.Errors).Command);
+    }
+
+    [Fact]
+    public async Task TheSameSeedAppliesTheSameRefactoringsInTheSameOrder()
+    {
+        var first = await RunAsync(Sites("one", "two", "three", "four"));
+        var second = await RunAsync(Sites("one", "two", "three", "four"));
+
+        Assert.Equal(first.Steps.Select(step => step.Command), second.Steps.Select(step => step.Command));
+    }
+
+    public void Dispose()
+    {
+        this._directory.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    static FakeCandidates Sites(params string[] refactorings) => new(refactorings);
+
+    Task<LocalOutcome> RunAsync(ICandidateSource candidates, ITestCommand? tests = null)
+    {
+        var request = new LocalRequest(this._checkout, $"{this._directory.Path}/work", null, "the tests", TimeSpan.FromMinutes(1), Seed: 1, Count: 10, MaxTries: 100, [], RoundTrip: false);
+        var runner = new LocalRunner(new FakeTool(), candidates, tests ?? new FakeTests(code => !code.Contains("breaks", StringComparison.Ordinal)), TextWriter.Null);
+        return runner.RunAsync(request, CancellationToken.None);
+    }
+
+    void RunGit(params string[] arguments) => ProcessRunner.RunCheckedAsync("git", arguments, this._checkout).GetAwaiter().GetResult();
+
+    /// <summary>Offers each refactoring once, at the start of <c>code.txt</c>, until it has been applied.</summary>
+    class FakeCandidates(IReadOnlyList<string> refactorings) : ICandidateSource
+    {
+        public Task<IReadOnlyList<RefactoringAction>> FindAsync(string checkout, int seed, CancellationToken cancellationToken)
+        {
+            var applied = File.ReadAllLines($"{checkout}/code.txt");
+            var start = new Position(1, 1);
+            IReadOnlyList<RefactoringAction> sites = [.. refactorings.Except(applied).Select(refactoring => new RefactoringAction(refactoring, new Location("code.txt", start, start), []))];
+            return Task.FromResult(sites);
+        }
+    }
+
+    /// <summary>Applying a refactoring appends its name to <c>code.txt</c>.</summary>
+    class FakeTool : IRefactoringTool
+    {
+        public async Task<ToolAttempt> ApplyAsync(string checkout, RefactoringAction action, CancellationToken cancellationToken)
+        {
+            if (action.Refactoring == "crashes")
+            {
+                return new ToolAttempt(ToolOutcome.Error, $"fake {action.Refactoring}", "boom");
+            }
+
+            await File.AppendAllTextAsync($"{checkout}/code.txt", action.Refactoring + "\n", cancellationToken);
+            return new ToolAttempt(ToolOutcome.Applied, $"fake {action.Refactoring}", string.Empty);
+        }
+    }
+
+    class FakeTests(Func<string, bool> passes) : ITestCommand
+    {
+        public Task<ProcessResult> RunAsync(string directory, string command, TimeSpan timeLimit, CancellationToken cancellationToken)
+        {
+            var exitCode = passes(File.ReadAllText($"{directory}/code.txt")) ? 0 : 1;
+            return Task.FromResult(new ProcessResult(exitCode, string.Empty, string.Empty));
+        }
+    }
+}
