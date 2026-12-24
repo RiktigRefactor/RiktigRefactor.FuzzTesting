@@ -75,7 +75,7 @@ public partial class CommandLineTool(string name, string executablePath, IReadOn
     /// </summary>
     public static IReadOnlySet<string> FlagsIn(string help, string refactoring)
     {
-        var usage = help.Split('\n').FirstOrDefault(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var command, ..] && command == refactoring);
+        var usage = help.Split('\n').FirstOrDefault(line => line.Contains("--", StringComparison.Ordinal) && line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var command, ..] && command == refactoring);
         var matches = usage is null ? HelpOptionPattern().Matches(help) : FlagPattern().Matches(usage);
         return matches.Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
     }

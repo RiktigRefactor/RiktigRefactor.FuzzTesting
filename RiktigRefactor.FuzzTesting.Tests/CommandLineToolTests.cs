@@ -35,6 +35,23 @@ public class CommandLineToolTests
     }
 
     [Fact]
+    public void ReadsTheListOfAHelpThatAlsoNamesTheRefactoringInItsUsageLine()
+    {
+        const string Help = """
+            Usage:
+              riktig-cs extract-iife [options]
+
+            Options:
+              --from <from>
+              --experimental
+            """;
+
+        var flags = CommandLineTool.FlagsIn(Help, "extract-iife");
+
+        Assert.Equal(["--experimental", "--from"], flags.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void ReadsTheFlagsFromTheRefactoringsLineInTheUsageOfTheWholeTool()
     {
         const string Usage = """
