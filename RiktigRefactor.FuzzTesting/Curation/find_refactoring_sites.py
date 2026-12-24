@@ -207,7 +207,7 @@ def extraction_sites(source):
                         if isinstance(node, EXPRESSIONS_WORTH_NAMING):
                             yield source.over("extract-variable", node, {"newName": None})
                         elif isinstance(node, ast.Constant) and not (isinstance(inner, ast.Expr) and node is expression):
-                            yield source.over("extract-constant", node, {"name": None})
+                            yield source.over("extract-constant", node, {"newName": None})
 
 
 def module_name_of(path):

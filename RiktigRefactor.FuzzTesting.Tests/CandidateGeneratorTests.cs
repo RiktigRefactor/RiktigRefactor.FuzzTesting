@@ -103,12 +103,12 @@ public class CandidateGeneratorTests
     public void RefactoringsTakeTurnsAndGetFreshNames()
     {
         var location = new Location("main.py", new Position(1, 1), new Position(1, 2));
-        var site = new RefactoringAction("extract-constant", location, new JsonObject { ["name"] = null });
+        var site = new RefactoringAction("extract-constant", location, new JsonObject { ["newName"] = null });
 
         var candidates = new CandidateGenerator(Files, seed: 1, [site]).Candidates().Take(6).ToList();
 
         Assert.Equal(["rename", "extract-iife", "extract-method", "extract-constant", "rename", "extract-iife"], candidates.Select(candidate => candidate.Refactoring));
-        Assert.Matches("^[A-Z_0-9]+$", (string)candidates[3].Options["name"]!);
+        Assert.Matches("^[A-Z_0-9]+$", (string)candidates[3].Options["newName"]!);
     }
 
     [Fact]

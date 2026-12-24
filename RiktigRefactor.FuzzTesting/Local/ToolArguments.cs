@@ -27,15 +27,7 @@ public static class ToolArguments
 
         foreach (var (name, value) in action.Options)
         {
-            var flag = FlagFor(name);
-
-            // Extract Constant and Extract Variable are renaming their name option to newName; a tool has one or the other.
-            if (flag == "--name" && !optionFlags.Contains(flag))
-            {
-                flag = "--new-name";
-            }
-
-            arguments.AddRange([flag, ValueText(value!)]);
+            arguments.AddRange([FlagFor(name), ValueText(value!)]);
         }
 
         if (optionFlags.Contains("--experimental"))

@@ -133,12 +133,8 @@ public class CandidateGenerator
         var options = site.Options.DeepClone().AsObject();
         if (options.ContainsKey("newName"))
         {
-            options["newName"] = this._freshNames.NewNameFor("value");
-        }
-
-        if (options.ContainsKey("name"))
-        {
-            options["name"] = this._freshNames.NewNameFor("VALUE");
+            // A constant is named in capitals.
+            options["newName"] = this._freshNames.NewNameFor(site.Refactoring == "extract-constant" ? "VALUE" : "value");
         }
 
         if (options.ContainsKey("typeName"))

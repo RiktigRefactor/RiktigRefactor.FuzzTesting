@@ -69,7 +69,7 @@
         }
       },
       "options": {
-        "name": "AMBER_HARBOR"
+        "newName": "AMBER_HARBOR"
       }
     },
     {
@@ -167,7 +167,7 @@
         }
       },
       "options": {
-        "name": "ANCHOR_BASIN"
+        "newName": "ANCHOR_BASIN"
       }
     },
     {
@@ -280,7 +280,7 @@
         }
       },
       "options": {
-        "name": "BASIN_DELTA"
+        "newName": "BASIN_DELTA"
       }
     },
     {
@@ -363,7 +363,7 @@
         }
       },
       "options": {
-        "name": "LAGOON_AMBER"
+        "newName": "LAGOON_AMBER"
       }
     },
     {
@@ -429,7 +429,7 @@
         }
       },
       "options": {
-        "name": "FJORD_EMBER"
+        "newName": "FJORD_EMBER"
       }
     },
     {
@@ -478,7 +478,7 @@
         }
       },
       "options": {
-        "name": "ANCHOR_UMBER"
+        "newName": "ANCHOR_UMBER"
       }
     },
     {
@@ -512,7 +512,7 @@
         }
       },
       "options": {
-        "name": "QUARTZ_FJORD"
+        "newName": "QUARTZ_FJORD"
       }
     },
     {
@@ -546,7 +546,7 @@
         }
       },
       "options": {
-        "name": "DUNE_ORCHID"
+        "newName": "DUNE_ORCHID"
       }
     },
     {
@@ -580,7 +580,7 @@
         }
       },
       "options": {
-        "name": "CANYON_BASIN"
+        "newName": "CANYON_BASIN"
       }
     },
     {
@@ -597,7 +597,7 @@
         }
       },
       "options": {
-        "name": "FJORD_RIPPLE"
+        "newName": "FJORD_RIPPLE"
       }
     },
     {
@@ -614,7 +614,7 @@
         }
       },
       "options": {
-        "name": "DELTA_BASIN"
+        "newName": "DELTA_BASIN"
       }
     }
   ]

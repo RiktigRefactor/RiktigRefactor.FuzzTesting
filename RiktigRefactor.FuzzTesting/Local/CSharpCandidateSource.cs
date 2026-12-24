@@ -176,7 +176,7 @@ public class CSharpCandidateSource : ICandidateSource
             switch (expression)
             {
                 case LiteralExpressionSyntax:
-                    Over("extract-constant", expression.Span, new JsonObject { ["name"] = names.NewNameFor("Value") });
+                    Over("extract-constant", expression.Span, new JsonObject { ["newName"] = names.NewNameFor("Value") });
                     break;
                 case InvocationExpressionSyntax invocation:
                     var called = invocation.Expression is MemberAccessExpressionSyntax member ? member.Name : invocation.Expression;
@@ -193,7 +193,7 @@ public class CSharpCandidateSource : ICandidateSource
 
         void OverExpression(ExpressionSyntax expression)
         {
-            Over("extract-variable", expression.Span, new JsonObject { ["name"] = CamelCase(names.NewNameFor("Value")) });
+            Over("extract-variable", expression.Span, new JsonObject { ["newName"] = CamelCase(names.NewNameFor("Value")) });
             Over("extract-iife", expression.Span);
         }
 

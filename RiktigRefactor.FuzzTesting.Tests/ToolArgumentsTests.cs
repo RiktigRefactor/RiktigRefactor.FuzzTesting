@@ -37,16 +37,6 @@ public class ToolArgumentsTests
     }
 
     [Fact]
-    public void CallsTheNameOptionNewNameForAToolThatRenamedIt()
-    {
-        var action = Action("extract-constant", new Position(1, 1), new Position(1, 3), new JsonObject { ["name"] = "Rate" });
-
-        var arguments = ToolArguments.For("App.csproj", action, Flags("--from", "--new-name"));
-
-        Assert.Contains("--new-name Rate", string.Join(' ', arguments), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void JoinsAListWithCommas()
     {
         var action = Action("reorder-parameters", new Position(1, 1), new Position(1, 1), new JsonObject { ["parameters"] = new JsonArray("b", "a") });
