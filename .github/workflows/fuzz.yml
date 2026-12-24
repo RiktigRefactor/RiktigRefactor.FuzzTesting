@@ -4,6 +4,8 @@ name: Fuzz
 # Needs the CORPUS_TOKEN secret; see "Credentials" in docs/design.md.
 
 on:
+  schedule:
+    - cron: '41 1 * * *'
   workflow_dispatch:
 
 permissions:
