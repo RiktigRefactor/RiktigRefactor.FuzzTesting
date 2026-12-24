@@ -75,6 +75,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         var pool = new List<RefactoringAction>();
         var poolIsStale = true;
         var triedSinceLastChange = new HashSet<string>(StringComparer.Ordinal);
+        var restoredMethods = new HashSet<string>(StringComparer.Ordinal);
         while (session.Steps.Count < session.Request.Count && session.Tried < session.Request.MaxTries)
         {
             if (poolIsStale)
@@ -96,17 +97,26 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
                 continue;
             }
 
-            session.Tried++;
             var before = session.Request.RoundTrip ? await ReadSourcesAsync(session.Clone, cancellationToken) : null;
+            var method = before is null ? null : $"{candidate.Location.File} {RoundTripInverse.MethodAt(candidate.Location.Start, before[candidate.Location.File])}";
+            if (method is not null && restoredMethods.Contains(method))
+            {
+                continue;
+            }
+
+            session.Tried++;
             if (!await TryApplyAsync(session, candidate, cancellationToken))
             {
                 continue;
             }
 
             poolIsStale = true;
-            if (before is not null)
+            if (before is not null && await InvertAsync(session, candidate, before, cancellationToken))
             {
-                await InvertAsync(session, candidate, before, cancellationToken);
+                restoredMethods.Add(method!);
+
+                // The text is as it was, so the candidates still fit it.
+                poolIsStale = false;
             }
         }
     }
@@ -146,7 +156,8 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         return true;
     }
 
-    async Task InvertAsync(Session session, RefactoringAction makeStatic, IReadOnlyDictionary<string, string> before, CancellationToken cancellationToken)
+    /// <returns>Whether the inverse gave back the original text.</returns>
+    async Task<bool> InvertAsync(Session session, RefactoringAction makeStatic, IReadOnlyDictionary<string, string> before, CancellationToken cancellationToken)
     {
         var file = makeStatic.Location.File;
         var after = await File.ReadAllTextAsync(Path.Combine(session.Clone, file), cancellationToken);
@@ -154,7 +165,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         if (inverse is null)
         {
             session.RoundTrips.Add(new RoundTripResult(makeStatic, "not invertible"));
-            return;
+            return false;
         }
 
         var errorsBefore = session.Errors.Count;
@@ -162,12 +173,13 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         {
             var result = session.Errors.Count > errorsBefore ? "inverse failed" : "inverse refused";
             session.RoundTrips.Add(new RoundTripResult(makeStatic, result));
-            return;
+            return false;
         }
 
         var restored = await ReadSourcesAsync(session.Clone, cancellationToken);
         var differing = before.Keys.Union(restored.Keys).Where(path => before.GetValueOrDefault(path) != restored.GetValueOrDefault(path)).Order(StringComparer.Ordinal).ToList();
         session.RoundTrips.Add(new RoundTripResult(makeStatic, differing.Count == 0 ? "restored" : $"text differs in {string.Join(", ", differing)}"));
+        return differing.Count == 0;
     }
 
     static async Task<IReadOnlyDictionary<string, string>> ReadSourcesAsync(string clone, CancellationToken cancellationToken)

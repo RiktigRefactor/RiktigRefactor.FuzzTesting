@@ -85,6 +85,20 @@ public class LocalRunnerTests : IDisposable
         Assert.Equal("https://example.com/project.git", origin.Trim());
     }
 
+    [Fact]
+    public async Task ARoundTripThatRestoresTheTextDoesNotPickTheSameMethodAgain()
+    {
+        File.WriteAllText($"{this._checkout}/Order.cs", "class Order { int One() => 1; int Two() => 2; int Odd() => 3; }");
+        RunGit("add", "--all");
+        RunGit("-c", "user.name=Upstream", "-c", "user.email=upstream@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Add methods");
+        var request = new LocalRequest(this._checkout, $"{this._directory.Path}/work", null, "the tests", TimeSpan.FromMinutes(1), Seed: 1, Count: 10, MaxTries: 100, [], RoundTrip: true);
+        var runner = new LocalRunner(new FakeStaticTool(), new CSharpCandidateSource(), new FakeTests(_ => true), TextWriter.Null);
+
+        var outcome = await runner.RunAsync(request, CancellationToken.None);
+
+        Assert.Equal(2, outcome.RoundTrips.Count(roundTrip => roundTrip.Result == "restored"));
+    }
+
     public void Dispose()
     {
         this._directory.Dispose();
@@ -131,6 +145,21 @@ public class LocalRunnerTests : IDisposable
 
             await File.AppendAllTextAsync($"{checkout}/code.txt", action.Refactoring + "\n", cancellationToken);
             return new ToolAttempt(ToolOutcome.Applied, $"fake {action.Refactoring}", string.Empty);
+        }
+    }
+
+    /// <summary>Makes a method static, and back, in <c>Order.cs</c>; for <c>Odd</c>, back to other text.</summary>
+    class FakeStaticTool : IRefactoringTool
+    {
+        public async Task<ToolAttempt> ApplyAsync(string checkout, RefactoringAction action, CancellationToken cancellationToken)
+        {
+            var path = $"{checkout}/Order.cs";
+            var code = await File.ReadAllTextAsync(path, cancellationToken);
+            var name = code.Substring(action.Location.Start.Column - 1, 3);
+            var (instance, isStatic) = ($"int {name}()", $"static int {name}(Order order)");
+            var changed = action.Refactoring == "make-method-static" ? code.Replace(instance, isStatic, StringComparison.Ordinal) : code.Replace(isStatic, name == "Odd" ? $" {instance}" : instance, StringComparison.Ordinal);
+            await File.WriteAllTextAsync(path, changed, cancellationToken);
+            return new ToolAttempt(ToolOutcome.Applied, $"fake {action.Refactoring} {name}", string.Empty);
         }
     }
 

@@ -41,6 +41,22 @@ public static class RoundTripInverse
         return new RefactoringAction("convert-to-instance-method", new Corpus.Location(makeStatic.Location.File, position, position), new JsonObject { ["receiver"] = receiver.Identifier.ValueText });
     }
 
+    /// <summary>Names the method at <paramref name="position"/> in a way that edits elsewhere don't change, or returns null when there is none.</summary>
+    public static string? MethodAt(Position position, string source)
+    {
+        var (text, methods) = Methods(source);
+        var offset = Offset(text, position);
+        var index = methods.FindIndex(method => method.Identifier.SpanStart == offset);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var (type, name) = Key(methods[index]);
+        var ordinal = methods.Take(index).Count(method => Key(method) == (type, name));
+        return $"{type}.{name}#{ordinal}";
+    }
+
     static (string Type, string Name) Key(MethodDeclarationSyntax method) => ((method.Parent as TypeDeclarationSyntax)?.Identifier.ValueText ?? string.Empty, method.Identifier.ValueText);
 
     static (SourceText Text, List<MethodDeclarationSyntax> Methods) Methods(string source)
