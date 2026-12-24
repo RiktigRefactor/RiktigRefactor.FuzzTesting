@@ -16,6 +16,10 @@ public static class ToolArguments
         {
             arguments.AddRange(["--from", Text(start), "--to", Text(end)]);
         }
+        else if (optionFlags.Contains("--range"))
+        {
+            arguments.AddRange(["--range", $"{Text(start)}-{Text(end)}"]);
+        }
         else
         {
             arguments.AddRange(["--at", Text(start)]);

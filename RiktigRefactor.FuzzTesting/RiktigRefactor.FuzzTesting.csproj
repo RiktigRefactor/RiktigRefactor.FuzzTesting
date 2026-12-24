@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Curation/find_refactoring_sites.py" LogicalName="find_refactoring_sites.py" />
+    <EmbeddedResource Include="Local/find_typescript_sites.js" LogicalName="find_typescript_sites.js" />
   </ItemGroup>
 
   <ItemGroup>

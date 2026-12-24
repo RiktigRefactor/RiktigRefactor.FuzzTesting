@@ -10,6 +10,7 @@ run = ["dotnet tool restore", "dotnet mdsnippets"]
 [tasks.build-and-test]
 description = "Build and run all tests"
 run = [
+  "npm ci --no-audit --no-fund",
   "dotnet build",
   "dotnet test",
 ]

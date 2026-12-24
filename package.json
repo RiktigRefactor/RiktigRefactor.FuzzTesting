@@ -1,0 +1,8 @@
+{
+  "name": "riktig-fuzz-test-dependencies",
+  "private": true,
+  "description": "What the tests of find_typescript_sites.js load. A run of the fuzzer uses the TypeScript of the tool under test.",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

@@ -50,13 +50,32 @@ public partial class CommandLineTool(string name, string executablePath, IReadOn
     {
         if (!this._flagsByRefactoring.TryGetValue(refactoring, out var flags))
         {
-            var help = await ProcessRunner.RunAsync(executablePath, [.. leadingArguments, refactoring, "--help"], cancellationToken: cancellationToken);
-            flags = HelpOptionPattern().Matches(help.StandardOutput).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+            flags = FlagsIn(await HelpAsync([refactoring, "--help"], cancellationToken), refactoring);
             this._flagsByRefactoring[refactoring] = flags;
         }
 
         return flags;
     }
+
+    /// <summary>
+    /// The flags in a help of one refactoring, which lists them one per line; or in the usage of the whole tool,
+    /// which has one line per refactoring, such as <c>riktig-ts rename --workspace ...</c>.
+    /// </summary>
+    public static IReadOnlySet<string> FlagsIn(string help, string refactoring)
+    {
+        var usage = help.Split('\n').FirstOrDefault(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [_, var command, ..] && command == refactoring);
+        var matches = usage is null ? HelpOptionPattern().Matches(help) : FlagPattern().Matches(usage);
+        return matches.Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+    }
+
+    async Task<string> HelpAsync(string[] arguments, CancellationToken cancellationToken)
+    {
+        var help = await ProcessRunner.RunAsync(executablePath, [.. leadingArguments, .. arguments], cancellationToken: cancellationToken);
+        return help.StandardOutput + help.StandardError;
+    }
+
+    [GeneratedRegex(@"(--[a-z-]+)")]
+    private static partial Regex FlagPattern();
 
     [GeneratedRegex(@"^\s+(--[a-z-]+)", RegexOptions.Multiline)]
     private static partial Regex HelpOptionPattern();

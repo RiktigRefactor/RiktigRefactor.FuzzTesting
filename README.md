@@ -12,7 +12,7 @@ Tests the [RiktigRefactor](https://github.com/RiktigRefactor/riktigrefactor.spec
 It applies a fixed batch of refactorings to each project in a curated corpus, runs the project's own CI on the result, and reports any refactoring that breaks the build or the tests.
 
 The corpus is Python only so far, through [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Python).
-Local runs also cover C#.
+Local runs also cover C# and TypeScript.
 
 See [the design](docs/design.md).
 

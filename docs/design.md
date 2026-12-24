@@ -9,7 +9,7 @@ So a change in results comes from a change in the tool, and every failure reprod
 ## Scope
 
 - The corpus is Python only so far, through `riktig-py` from the `main` branch of RiktigRefactor.Python.
-  [Local runs](#local-runs) also cover C#.
+  [Local runs](#local-runs) also cover C# and TypeScript.
 - Only refactorings the tool accepts are tested.
   Testing refusals is out of scope.
 - The corpus runs every night, and can be started by hand (`workflow_dispatch`).
@@ -150,7 +150,8 @@ Finding which action in a failing batch is to blame is done by hand for now, by 
 
 ```shell
 riktig-fuzz local --language csharp --checkout path/to/project --tool path/to/riktig-cs --workspace App.slnx --setup "dotnet restore App.slnx" --test "dotnet test App.slnx -p:TreatWarningsAsErrors=false" [--seed 1234] [--count 20] [--max-tries 200] [--refactoring rename] [--round-trip] [--tool-commit <SHA>] [--output <directory>]
-riktig-fuzz local --language python --checkout path/to/project --tool path/to/riktig-py --python python3 --test "python -m pytest -q"
+riktig-fuzz local --language python --checkout path/to/project --tool path/to/riktig-py --test "python -m pytest -q"
+riktig-fuzz local --language typescript --checkout path/to/project --tool path/to/riktig-ts/dist/src/cli.js --workspace tsconfig.json --setup "npm ci" --test "npx tsc --noEmit && npm test"
 ```
 
 The test command runs the project's code on this machine, so only test projects that you trust.
@@ -162,7 +163,8 @@ The test command runs the project's code on this machine, so only test projects 
 1. Apply refactorings one at a time, each to the result of the one before, until `--count` are applied or `--max-tries` candidates have been tried.
    Each pick is a random refactoring, then a random place for it, from the seed: the same seed, checkout and tool repeat a run.
    C# places come from the syntax of the tracked `*.cs` files, and Python places from the same code as [curation](#curating-an-entry).
-   C# refactorings that are experimental are run with `--experimental`.
+   TypeScript places come from `find_typescript_sites.js`, which `--node` runs with the TypeScript that `--tool` loads, in the files that the tsconfig includes.
+   Refactorings that are experimental are run with `--experimental`.
    A request that the tool fails on, without refusing it, is a **tool error**.
 1. Run `--test` again.
    If it fails, but still passes on the unchanged code, find the first refactoring after which it fails, by replaying shorter prefixes, and report it with its diff.
@@ -210,7 +212,7 @@ To create it:
 
 ## Later
 
-- TypeScript and Java, which need a way to find places in their syntax; then corpus entries for languages other than Python.
+- Java, which needs a way to find places in its syntax; then corpus entries for languages other than Python.
 - Triggering runs from tool commits or releases.
 - Finding the guilty action in a failing batch automatically, by bisecting.
 - Minimizing a failure into a spec test case.

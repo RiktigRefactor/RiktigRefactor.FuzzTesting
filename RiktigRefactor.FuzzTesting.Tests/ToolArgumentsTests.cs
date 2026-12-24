@@ -27,6 +27,16 @@ public class ToolArgumentsTests
     }
 
     [Fact]
+    public void GivesARangeAsOneRangeToAToolThatTakesThat()
+    {
+        var action = Action("extract-method", new Position(3, 9), new Position(4, 2), []);
+
+        var arguments = ToolArguments.For("src", action, Flags("--range"));
+
+        Assert.Contains("--range 3:9-4:2", string.Join(' ', arguments), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CallsTheNameOptionNewNameForAToolThatRenamedIt()
     {
         var action = Action("extract-constant", new Position(1, 1), new Position(1, 3), new JsonObject { ["name"] = "Rate" });

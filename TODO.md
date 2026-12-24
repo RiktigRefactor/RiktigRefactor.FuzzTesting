@@ -1,5 +1,5 @@
 # To do
 
-- Local runs: TypeScript and Java. Their CLIs take the same flags as `riktig-cs`; each needs a candidate source that finds places in its syntax.
+- Local runs: Java.
 - Corpus entries for C#, once a `riktig-cs` batch command or one-at-a-time corpus runs exist.
 - Choose the fuzzing threshold for promoting a release (owner).
