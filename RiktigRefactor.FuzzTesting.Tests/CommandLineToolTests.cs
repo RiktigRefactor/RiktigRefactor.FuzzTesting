@@ -1,9 +1,31 @@
-﻿using RiktigRefactor.FuzzTesting.Local;
+﻿using RiktigRefactor.FuzzTesting.Corpus;
+using RiktigRefactor.FuzzTesting.Local;
 
 namespace RiktigRefactor.FuzzTesting.Tests;
 
 public class CommandLineToolTests
 {
+    [Fact]
+    public async Task LeavesOutAChangeThatCodeOutsideTheWorkspaceCouldSee()
+    {
+        using var checkout = new TemporaryDirectory();
+        var script = Path.Combine(checkout.Path, "tool.js");
+        await File.WriteAllTextAsync(
+            script,
+            """
+            if (process.argv.includes("--apply")) require("fs").writeFileSync("applied", "");
+            console.log('{ "status": "success", "warnings": [ { "code": "visible-outside-workspace" } ] }');
+            """,
+            TestContext.Current.CancellationToken);
+        var tool = new CommandLineTool("tool", "node", [script], "src", TimeSpan.FromMinutes(1), skipVisibleOutside: true);
+        var start = new Position(1, 1);
+
+        var attempt = await tool.ApplyAsync(checkout.Path, new RefactoringAction("rename", new Location("A.java", start, start), []), TestContext.Current.CancellationToken);
+
+        Assert.Equal(ToolOutcome.Refused, attempt.Outcome);
+        Assert.False(File.Exists(Path.Combine(checkout.Path, "applied")));
+    }
+
     [Fact]
     public void ReadsTheFlagsThatAHelpOfOneRefactoringLists()
     {

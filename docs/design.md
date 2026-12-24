@@ -174,6 +174,11 @@ The test command runs the project's code on this machine, so only test projects 
 
 The verdicts are **Passed** (exit 0), **Broken** and **ToolError** (exit 1), and **Stale** (exit 3).
 
+With `--skip-visible-outside-workspace`, a change that the tool warns `visible-outside-workspace` about is left out, and counted with the refusals.
+Use it when tests use the code from outside the workspace, where the tool can't update them, as with a Java library.
+Those changes then go untested.
+It is not for Python.
+
 `riktig-java` compiles the workspace against the JDK alone, so it refuses a workspace that imports a library.
 Give it a source tree without dependencies, such as `src/main/java` of a library that has none; `--test` can still run the project's whole build.
 
