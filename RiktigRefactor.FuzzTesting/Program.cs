@@ -114,7 +114,7 @@ localCommand.SetAction((parseResult, cancellationToken) =>
     var language = parseResult.GetRequiredValue(languageOption);
     var toolPath = Path.GetFullPath(parseResult.GetRequiredValue(toolOption));
     var timeLimit = TimeSpan.FromMinutes(3);
-    IRefactoringTool tool = language == "csharp" ? new RiktigCsTool(toolPath, parseResult.GetRequiredValue(workspaceOption), timeLimit) : new RiktigPyTool(toolPath, timeLimit);
+    IRefactoringTool tool = language == "csharp" ? new CommandLineTool("riktig-cs", toolPath, [], parseResult.GetRequiredValue(workspaceOption), timeLimit) : new RiktigPyTool(toolPath, timeLimit);
     ICandidateSource candidates = language == "csharp" ? new CSharpCandidateSource() : new PythonCandidateSource(new RefactoringSiteFinder(parseResult.GetRequiredValue(pythonOption)));
     return Local(language, request, tool, candidates, parseResult.GetValue(toolCommitOption), cancellationToken);
 });

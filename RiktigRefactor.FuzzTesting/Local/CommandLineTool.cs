@@ -4,8 +4,13 @@ using RiktigRefactor.FuzzTesting.ExternalTools;
 
 namespace RiktigRefactor.FuzzTesting.Local;
 
-/// <summary>Runs <c>riktig-cs</c> at <paramref name="executablePath"/> on the solution or project at <paramref name="workspace"/>, relative to the checkout.</summary>
-public partial class RiktigCsTool(string executablePath, string workspace, TimeSpan timeLimit) : IRefactoringTool
+/// <summary>
+/// Runs a tool that takes one refactoring per command line, such as <c>riktig-cs</c>, on the workspace at <paramref name="workspace"/>, relative to the checkout.
+/// </summary>
+/// <param name="name">What the commands in the report call the tool.</param>
+/// <param name="executablePath">The program to start: the tool, or what runs it.</param>
+/// <param name="leadingArguments">The arguments before the tool's own, such as the script that <paramref name="executablePath"/> runs.</param>
+public partial class CommandLineTool(string name, string executablePath, IReadOnlyList<string> leadingArguments, string workspace, TimeSpan timeLimit) : IRefactoringTool
 {
     readonly Dictionary<string, IReadOnlySet<string>> _flagsByRefactoring = [];
 
@@ -13,10 +18,10 @@ public partial class RiktigCsTool(string executablePath, string workspace, TimeS
     {
         var flags = await FlagsAsync(action.Refactoring, cancellationToken);
         var arguments = ToolArguments.For(workspace, action, flags);
-        var command = $"riktig-cs {string.Join(' ', arguments)}";
+        var command = $"{name} {string.Join(' ', arguments)}";
         try
         {
-            var result = await ProcessRunner.RunAsync(executablePath, arguments, checkout, timeLimit: timeLimit, cancellationToken: cancellationToken);
+            var result = await ProcessRunner.RunAsync(executablePath, [.. leadingArguments, .. arguments], checkout, timeLimit: timeLimit, cancellationToken: cancellationToken);
             return new ToolAttempt(OutcomeOf(result), command, result.StandardOutput + result.StandardError);
         }
         catch (TimeoutException e)
@@ -45,7 +50,7 @@ public partial class RiktigCsTool(string executablePath, string workspace, TimeS
     {
         if (!this._flagsByRefactoring.TryGetValue(refactoring, out var flags))
         {
-            var help = await ProcessRunner.RunAsync(executablePath, [refactoring, "--help"], cancellationToken: cancellationToken);
+            var help = await ProcessRunner.RunAsync(executablePath, [.. leadingArguments, refactoring, "--help"], cancellationToken: cancellationToken);
             flags = HelpOptionPattern().Matches(help.StandardOutput).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
             this._flagsByRefactoring[refactoring] = flags;
         }
