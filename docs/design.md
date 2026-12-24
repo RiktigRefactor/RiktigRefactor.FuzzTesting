@@ -9,7 +9,7 @@ So a change in results comes from a change in the tool, and every failure reprod
 ## Scope
 
 - The corpus is Python only so far, through `riktig-py` from the `main` branch of RiktigRefactor.Python.
-  [Local runs](#local-runs) also cover C# and TypeScript.
+  [Local runs](#local-runs) also cover C#, TypeScript and Java.
 - Only refactorings the tool accepts are tested.
   Testing refusals is out of scope.
 - The corpus runs every night, and can be started by hand (`workflow_dispatch`).
@@ -152,6 +152,7 @@ Finding which action in a failing batch is to blame is done by hand for now, by 
 riktig-fuzz local --language csharp --checkout path/to/project --tool path/to/riktig-cs --workspace App.slnx --setup "dotnet restore App.slnx" --test "dotnet test App.slnx -p:TreatWarningsAsErrors=false" [--seed 1234] [--count 20] [--max-tries 200] [--refactoring rename] [--round-trip] [--tool-commit <SHA>] [--output <directory>]
 riktig-fuzz local --language python --checkout path/to/project --tool path/to/riktig-py --test "python -m pytest -q"
 riktig-fuzz local --language typescript --checkout path/to/project --tool path/to/riktig-ts/dist/src/cli.js --workspace tsconfig.json --setup "npm ci" --test "npx tsc --noEmit && npm test"
+riktig-fuzz local --language java --checkout path/to/project --tool path/to/riktig-java.jar --java path/to/jdk-25/bin/java --workspace src/main/java --test "mvn -q -B test"
 ```
 
 The test command runs the project's code on this machine, so only test projects that you trust.
@@ -164,6 +165,7 @@ The test command runs the project's code on this machine, so only test projects 
    Each pick is a random refactoring, then a random place for it, from the seed: the same seed, checkout and tool repeat a run.
    C# places come from the syntax of the tracked `*.cs` files, and Python places from the same code as [curation](#curating-an-entry).
    TypeScript places come from `find_typescript_sites.js`, which `--node` runs with the TypeScript that `--tool` loads, in the files that the tsconfig includes.
+   Java places come from `FindJavaSites.java`, which `--java` runs, in the tracked `*.java` files under `--workspace`.
    Refactorings that are experimental are run with `--experimental`.
    A request that the tool fails on, without refusing it, is a **tool error**.
 1. Run `--test` again.
@@ -171,6 +173,9 @@ The test command runs the project's code on this machine, so only test projects 
 1. Print the verdict, and write it with the seed and every applied command to `report.json` in the output directory, with a count of the reasons for the refusals.
 
 The verdicts are **Passed** (exit 0), **Broken** and **ToolError** (exit 1), and **Stale** (exit 3).
+
+`riktig-java` compiles the workspace against the JDK alone, so it refuses a workspace that imports a library.
+Give it a source tree without dependencies, such as `src/main/java` of a library that has none; `--test` can still run the project's whole build.
 
 With `--round-trip` (C# only), each Make Method Static is followed by Convert Static Method to Instance Method, for the [forms that it accepts](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/testing-releases-and-telemetry.md#fuzzing): a `ref` or `in` receiver is left as it is.
 The report counts how often the inverse gave back the original text, gave other text, or refused; none of these fails the run.
@@ -212,7 +217,7 @@ To create it:
 
 ## Later
 
-- Java, which needs a way to find places in its syntax; then corpus entries for languages other than Python.
+- Corpus entries for languages other than Python.
 - Triggering runs from tool commits or releases.
 - Finding the guilty action in a failing batch automatically, by bisecting.
 - Minimizing a failure into a spec test case.

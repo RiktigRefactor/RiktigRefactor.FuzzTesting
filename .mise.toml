@@ -1,6 +1,7 @@
 [tools]
 dotnet = "11.0.101"
 node = "26.15.1"
+java = "microsoft-25"
 "npm:markdownlint-cli2" = "0.25.0"
 
 [tasks.mdsnippets]

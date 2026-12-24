@@ -4,6 +4,38 @@
 version = "11.0.101"
 backend = "core:dotnet"
 
+[[tools.java]]
+version = "microsoft-25.0.5.1"
+backend = "core:java"
+unsupported_platforms = [
+    "linux-arm64-musl",
+    "linux-x64-musl",
+]
+
+[tools.java."platforms.linux-arm64"]
+checksum = "sha256:b201ec22ca3a4333189ebbb3aef65362136961b12f96544559661f7962851c19"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-linux-aarch64.tar.gz"
+
+[tools.java."platforms.linux-x64"]
+checksum = "sha256:5e63672ada97af95999c9552d6607fd39d3bb9c97c993d4da7d6b3298a448108"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-linux-x64.tar.gz"
+
+[tools.java."platforms.macos-arm64"]
+checksum = "sha256:c18f5bfd07a8226d20388011b0fa07e3600fc1728a5d637aebbf842242e8f266"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-macos-aarch64.tar.gz"
+
+[tools.java."platforms.macos-x64"]
+checksum = "sha256:e4b834eb6aa7c4974116ff6b7222092f0f2ca98425c872f232f7c1e533ca5fa3"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-macos-x64.tar.gz"
+
+[tools.java."platforms.windows-arm64"]
+checksum = "sha256:a0fc659c6770e2c1a59329ae7dc5d080d4cc83230a62d78f7ffc77502ac3bba8"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-windows-aarch64.zip"
+
+[tools.java."platforms.windows-x64"]
+checksum = "sha256:82ce06e0d21a65f9ea3e76f3a5adb07078505bdb364e38e184c15e0e3100609b"
+url = "https://aka.ms/download-jdk/microsoft-jdk-25.0.5.1-windows-x64.zip"
+
 [[tools.node]]
 version = "26.15.1"
 backend = "core:node"

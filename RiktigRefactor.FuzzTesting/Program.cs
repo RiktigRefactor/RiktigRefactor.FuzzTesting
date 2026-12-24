@@ -72,13 +72,14 @@ runCommand.SetAction((parseResult, cancellationToken) =>
     return Run(entryPath, request, Path.GetFullPath(parseResult.GetRequiredValue(riktigPyOption)), parseResult.GetValue(riktigPyCommitOption), cancellationToken);
 });
 
-var languageOption = new Option<string>("--language") { Description = "The language of the checkout: csharp, python or typescript.", Required = true };
-languageOption.AcceptOnlyFromAmong("csharp", "python", "typescript");
+var languageOption = new Option<string>("--language") { Description = "The language of the checkout: csharp, python, typescript or java.", Required = true };
+languageOption.AcceptOnlyFromAmong("csharp", "python", "typescript", "java");
 var checkoutOption = new Option<string>("--checkout") { Description = "The git repository to test; its HEAD is cloned, so it is not changed.", Required = true };
-var toolOption = new Option<string>("--tool") { Description = "The riktig-cs or riktig-py executable, or riktig-ts's cli.js.", Required = true };
+var toolOption = new Option<string>("--tool") { Description = "The riktig-cs or riktig-py executable, riktig-ts's cli.js, or riktig-java's jar.", Required = true };
 var toolCommitOption = new Option<string?>("--tool-commit") { Description = "The commit that the tool was built from, for the report." };
-var workspaceOption = new Option<string>("--workspace") { Description = "What the tool loads, relative to the checkout: the .sln, .slnx or .csproj for C#, or the tsconfig.json for TypeScript.", DefaultValueFactory = _ => "." };
+var workspaceOption = new Option<string>("--workspace") { Description = "What the tool loads, relative to the checkout: the .sln, .slnx or .csproj for C#, the tsconfig.json for TypeScript, or the source directory for Java.", DefaultValueFactory = _ => "." };
 var nodeOption = new Option<string>("--node") { Description = "The Node.js that runs riktig-ts and finds places to try refactorings.", DefaultValueFactory = _ => "node" };
+var javaOption = new Option<string>("--java") { Description = "The java that runs riktig-java and finds places to try refactorings; it must be Java 25.", DefaultValueFactory = _ => "java" };
 var testOption = new Option<string>("--test") { Description = "The command line that builds and tests the project, run in the clone.", Required = true };
 var setupOption = new Option<string?>("--setup") { Description = "A command line run once in the clone before the tests." };
 var testTimeoutOption = new Option<int>("--test-timeout") { Description = "How many seconds one run of the setup or the tests may take.", DefaultValueFactory = _ => 900 };
@@ -90,7 +91,7 @@ var roundTripOption = new Option<bool>("--round-trip") { Description = "C# only:
 var outputOption = new Option<string?>("--output") { Description = "The directory for the clone and report.json. The default is a new temporary directory." };
 var localCommand = new Command("local", "Apply random refactorings to a clone of a checkout, and run the project's tests before and after. Needs no fork or token.")
 {
-    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, outputOption,
+    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, javaOption, outputOption,
 };
 localCommand.Validators.Add(result =>
 {
@@ -120,6 +121,7 @@ localCommand.SetAction((parseResult, cancellationToken) =>
     {
         "csharp" => (new CommandLineTool("riktig-cs", toolPath, [], workspace, timeLimit), new CSharpCandidateSource()),
         "typescript" => TypeScript(toolPath, parseResult.GetRequiredValue(nodeOption), workspace, timeLimit),
+        "java" => Java(toolPath, parseResult.GetRequiredValue(javaOption), workspace, timeLimit),
         _ => (new RiktigPyTool(toolPath, timeLimit), new PythonCandidateSource(new RefactoringSiteFinder(parseResult.GetRequiredValue(pythonOption)))),
     };
     return Local(language, request, tool, candidates, parseResult.GetValue(toolCommitOption), cancellationToken);
@@ -136,6 +138,10 @@ static (IRefactoringTool Tool, ICandidateSource Candidates) TypeScript(string to
         new CommandLineTool("riktig-ts", node, [toolPath], tsconfig, timeLimit),
         new ScriptCandidateSource(node, "find_typescript_sites.js", directory, ["*.ts", "*.tsx", "*.mts", "*.cts"], [Path.GetFileName(tsconfig), toolPath]));
 }
+
+static (IRefactoringTool Tool, ICandidateSource Candidates) Java(string toolPath, string java, string workspace, TimeSpan timeLimit) => (
+    new CommandLineTool("riktig-java", java, ["-jar", toolPath], workspace, timeLimit),
+    new ScriptCandidateSource(java, "FindJavaSites.java", workspace, ["*.java"], []));
 
 static int Validate(string corpusDirectory)
 {
