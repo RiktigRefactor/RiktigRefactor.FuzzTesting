@@ -41,7 +41,8 @@ class SourceFile:
 
     def name_of_definition(self, function):
         line = self.lines[function.lineno - 1].encode("utf-8")
-        return self.position(function.lineno, line.index(function.name.encode("utf-8"), function.col_offset))
+        after_def = line.index(b"def", function.col_offset) + len(b"def")
+        return self.position(function.lineno, line.index(function.name.encode("utf-8"), after_def))
 
     def at_cursor(self, refactoring, position, options=None):
         return self.site(refactoring, position, position, options)
