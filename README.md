@@ -11,7 +11,8 @@ When Riktig cannot prove a transformation is safe, it refuses with a clear reaso
 Tests the [RiktigRefactor](https://github.com/RiktigRefactor/riktigrefactor.spec) tools on real open-source projects.
 It applies a fixed batch of refactorings to each project in a curated corpus, runs the project's own CI on the result, and reports any refactoring that breaks the build or the tests.
 
-Python, through [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Python), is the first language.
+The corpus is Python only so far, through [RiktigRefactor.Python](https://github.com/RiktigRefactor/RiktigRefactor.Python).
+Local runs also cover C#.
 
 See [the design](docs/design.md).
 
@@ -20,7 +21,8 @@ See [the design](docs/design.md).
 - `riktig-fuzz validate corpus` checks every corpus entry.
 - `riktig-fuzz curate` curates a new entry; see [Curating an entry](docs/design.md#curating-an-entry).
 - `riktig-fuzz run` runs one entry on its fork and gives a verdict; see [A run](docs/design.md#a-run).
-- The [Fuzz](.github/workflows/fuzz.yml) workflow, started by hand, runs every entry with `riktig-py` from RiktigRefactor.Python `main`; it needs the `CORPUS_TOKEN` secret described in [Credentials](docs/design.md#credentials).
+- `riktig-fuzz local` applies random refactorings to a clone of a checkout, and runs the project's tests before and after; see [Local runs](docs/design.md#local-runs).
+- The [Fuzz](.github/workflows/fuzz.yml) workflow, nightly or started by hand, runs every entry with `riktig-py` from RiktigRefactor.Python `main`; it needs the `CORPUS_TOKEN` secret described in [Credentials](docs/design.md#credentials).
 
 ## Building and testing
 

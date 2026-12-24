@@ -8,11 +8,12 @@ So a change in results comes from a change in the tool, and every failure reprod
 
 ## Scope
 
-- Python first, through `riktig-py` from the `main` branch of RiktigRefactor.Python.
-- Only refactorings the tool accepted at curation time are tested.
+- The corpus is Python only so far, through `riktig-py` from the `main` branch of RiktigRefactor.Python.
+  [Local runs](#local-runs) also cover C#.
+- Only refactorings the tool accepts are tested.
   Testing refusals is out of scope.
-- A run is started by hand (`workflow_dispatch`).
-  Triggering runs from tool commits, releases or a schedule comes later.
+- The corpus runs every night, and can be started by hand (`workflow_dispatch`).
+  Triggering runs from tool commits or releases comes later.
 
 ## The corpus
 
@@ -100,7 +101,7 @@ It talks to GitHub with `gh`, which must be signed in with the `repo` and `workf
 
 ## A run
 
-A run is a workflow in this repository, `fuzz.yml`, started by hand.
+A run is a workflow in this repository, `fuzz.yml`, which runs every night and can be started by hand.
 One job lists the corpus entries, then a matrix job runs each entry, without stopping the others when one fails:
 
 1. Build `riktig-py` from RiktigRefactor.Python `main` into a virtual environment, and record its commit.
@@ -143,6 +144,36 @@ For a CI failure, the link to the refactored run shows the failing jobs.
 
 Finding which action in a failing batch is to blame is done by hand for now, by rerunning with a subset of the actions.
 
+## Local runs
+
+`riktig-fuzz local` tests a checkout where it is, with no fork, token or GitHub Actions:
+
+```shell
+riktig-fuzz local --language csharp --checkout path/to/project --tool path/to/riktig-cs --workspace App.slnx --setup "dotnet restore App.slnx" --test "dotnet test App.slnx -p:TreatWarningsAsErrors=false" [--seed 1234] [--count 20] [--max-tries 200] [--refactoring rename] [--round-trip] [--tool-commit <SHA>] [--output <directory>]
+riktig-fuzz local --language python --checkout path/to/project --tool path/to/riktig-py --python python3 --test "python -m pytest -q"
+```
+
+The test command runs the project's code on this machine, so only test projects that you trust.
+
+1. Clone the checkout's `HEAD` into the output directory, so the checkout is never changed.
+1. Run `--setup` once, then `--test`.
+   If either fails, the verdict is **Stale**.
+   The test command must also build, and should not treat warnings as errors, because a refactoring may rightly add a warning.
+1. Apply refactorings one at a time, each to the result of the one before, until `--count` are applied or `--max-tries` candidates have been tried.
+   Each pick is a random refactoring, then a random place for it, from the seed: the same seed, checkout and tool repeat a run.
+   C# places come from the syntax of the tracked `*.cs` files, and Python places from the same code as [curation](#curating-an-entry).
+   C# refactorings that are experimental are run with `--experimental`.
+   A request that the tool fails on, without refusing it, is a **tool error**.
+1. Run `--test` again.
+   If it fails, but still passes on the unchanged code, find the first refactoring after which it fails, by replaying shorter prefixes, and report it with its diff.
+1. Print the verdict, and write it with the seed and every applied command to `report.json` in the output directory.
+
+The verdicts are **Passed** (exit 0), **Broken** and **ToolError** (exit 1), and **Stale** (exit 3).
+
+With `--round-trip` (C# only), each Make Method Static is followed by Convert Static Method to Instance Method, for the [forms that it accepts](https://github.com/RiktigRefactor/riktigrefactor.spec/blob/main/testing-releases-and-telemetry.md#fuzzing): a `ref` or `in` receiver is left as it is.
+The report counts how often the inverse gave back the original text, gave other text, or refused; none of these fails the run.
+Python has no round trip, because the inverse does not accept a `@staticmethod`.
+
 ## Forks
 
 - Pushing to a fork does not notify the upstream project.
@@ -179,7 +210,7 @@ To create it:
 
 ## Later
 
-- Other languages, starting with the ones that already have an implementation.
-- Triggering runs from tool commits or releases, and on a schedule.
+- TypeScript and Java, which need a way to find places in their syntax; then corpus entries for languages other than Python.
+- Triggering runs from tool commits or releases.
 - Finding the guilty action in a failing batch automatically, by bisecting.
 - Minimizing a failure into a spec test case.
