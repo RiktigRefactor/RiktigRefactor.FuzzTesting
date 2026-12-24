@@ -41,7 +41,8 @@ class SourceFile:
 
     def name_of_definition(self, function):
         line = self.lines[function.lineno - 1].encode("utf-8")
-        return self.position(function.lineno, line.index(function.name.encode("utf-8"), function.col_offset))
+        after_def = line.index(b"def", function.col_offset) + len(b"def")
+        return self.position(function.lineno, line.index(function.name.encode("utf-8"), after_def))
 
     def at_cursor(self, refactoring, position, options=None):
         return self.site(refactoring, position, position, options)
@@ -396,6 +397,33 @@ def extract_object_from_arguments_sites(source):
             yield source.at_cursor("extract-object-from-arguments", source.name_of_definition(function), options)
 
 
+def swaps_of_neighbors(names):
+    for index in range(len(names) - 1):
+        yield [*names[:index], names[index + 1], names[index], *names[index + 2 :]]
+
+
+def valid_parameter_orders(arguments):
+    """The orders that swap two neighbors, without moving one across `/`, `*`, or a parameter with a default value."""
+    positional = [*arguments.posonlyargs, *arguments.args]
+    first_with_default = len(positional) - len(arguments.defaults)
+    borders = sorted({0, len(arguments.posonlyargs), first_with_default, len(positional)})
+    groups = [[parameter.arg for parameter in positional[start:end]] for start, end in zip(borders, borders[1:])]
+    groups.append([arguments.vararg.arg] if arguments.vararg else [])
+    groups.append([parameter.arg for parameter in arguments.kwonlyargs])
+    groups.append([arguments.kwarg.arg] if arguments.kwarg else [])
+    for index, group in enumerate(groups):
+        for swapped in swaps_of_neighbors(group):
+            yield [name for part in [*groups[:index], swapped, *groups[index + 1 :]] for name in part]
+
+
+def reorder_parameters_sites(source):
+    """Module-level functions without a decorator."""
+    for function in source.tree.body:
+        if isinstance(function, FUNCTIONS) and not function.decorator_list:
+            for names in valid_parameter_orders(function.args):
+                yield source.at_cursor("reorder-parameters", source.name_of_definition(function), {"parameters": names})
+
+
 def modules_imported_by(source):
     for statement in source.tree.body:
         if isinstance(statement, ast.Import):
@@ -497,6 +525,7 @@ def find_sites(sources):
         yield from remove_unused_import_sites(source)
         yield from replace_duplicate_function_sites(source)
         yield from extract_object_from_arguments_sites(source)
+        yield from reorder_parameters_sites(source)
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
         yield from move_static_member_sites(source, classes_of_other_modules)
