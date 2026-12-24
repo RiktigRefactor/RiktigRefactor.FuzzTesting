@@ -19,7 +19,7 @@ var candidateTimeoutOption = new Option<int>("--candidate-timeout") { Descriptio
 var selectionTimeoutOption = new Option<int>("--selection-timeout") { Description = "How many seconds selecting candidates may take in all; when it is up, the candidates accepted so far are used.", DefaultValueFactory = _ => 1800 };
 var baselineRunsOption = new Option<int>("--baseline-runs") { Description = "How many times the workflow must pass on the base commit.", DefaultValueFactory = _ => 3 };
 var riktigPyOption = new Option<string>("--riktig-py") { Description = "The riktig-py executable.", Required = true };
-var pythonOption = new Option<string>("--python") { Description = "The Python that finds places to try refactorings; it must understand the project's syntax.", DefaultValueFactory = _ => "python" };
+var pythonOption = new Option<string>("--python") { Description = "The Python that finds places to try refactorings; it must understand the project's syntax.", DefaultValueFactory = _ => OperatingSystem.IsWindows() ? "python" : "python3" };
 var corpusOption = new Option<string>("--corpus") { Description = "The corpus directory to write the entry to.", DefaultValueFactory = _ => "corpus" };
 var workDirectoryOption = new Option<string?>("--work-directory") { Description = "Where to clone the fork. The default is a new temporary directory." };
 var curateCommand = new Command("curate", $"Fork a project into {Curator.Organization}, pick a batch of refactorings, check it on the fork's CI, and write a corpus entry.")
