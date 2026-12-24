@@ -17,6 +17,7 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
         var clone = Path.Combine(request.WorkDirectory, "checkout");
         Git.DeleteCloneDirectory(clone);
         await Git.CloneAsync(Path.GetFullPath(request.Checkout), clone, cancellationToken);
+        await CopyOriginAsync(Path.GetFullPath(request.Checkout), clone, cancellationToken);
         var commit = (await Git.RunAsync(clone, ["rev-parse", "HEAD"], cancellationToken)).Trim();
         var session = new Session(clone, request);
 
@@ -48,6 +49,23 @@ public class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITe
 
         var (guilty, diff, output) = await FindGuiltyAsync(session, after, cancellationToken);
         return session.Outcome(LocalVerdict.Broken, commit, guilty, diff, output);
+    }
+
+    /// <summary>
+    /// Gives the clone the checkout's <c>origin</c>, or none. Builds read it (Source Link),
+    /// and a path on this machine is not a valid repository URL to them.
+    /// </summary>
+    static async Task CopyOriginAsync(string checkout, string clone, CancellationToken cancellationToken)
+    {
+        var origin = await ProcessRunner.RunAsync("git", ["-C", checkout, "remote", "get-url", "origin"], cancellationToken: cancellationToken);
+        if (origin.ExitCode == 0)
+        {
+            await Git.RunAsync(clone, ["remote", "set-url", "origin", origin.StandardOutput.Trim()], cancellationToken);
+        }
+        else
+        {
+            await Git.RunAsync(clone, ["remote", "remove", "origin"], cancellationToken);
+        }
     }
 
     async Task RefactorAsync(Session session, CancellationToken cancellationToken)

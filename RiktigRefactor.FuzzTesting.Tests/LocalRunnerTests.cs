@@ -66,6 +66,17 @@ public class LocalRunnerTests : IDisposable
         Assert.Equal(first.Steps.Select(step => step.Command), second.Steps.Select(step => step.Command));
     }
 
+    [Fact]
+    public async Task TheCloneHasTheCheckoutsOriginSoThatBuildsSeeAValidRepositoryUrl()
+    {
+        RunGit("remote", "add", "origin", "https://example.com/project.git");
+
+        await RunAsync(Sites("one"));
+
+        var origin = await ProcessRunner.RunCheckedAsync("git", ["remote", "get-url", "origin"], $"{this._directory.Path}/work/checkout", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal("https://example.com/project.git", origin.Trim());
+    }
+
     public void Dispose()
     {
         this._directory.Dispose();

@@ -40,7 +40,8 @@ public record LocalReport(string Language, int Seed, string? ToolCommit, LocalOu
             text.AppendLine(Outcome.GuiltyDiff);
         }
 
-        foreach (var error in Outcome.Errors)
+        // The same cause, such as a workspace that doesn't load, fails every request; report.json has them all.
+        foreach (var error in Outcome.Errors.Take(5))
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"Tool error: {error.Command}\n{error.Output}");
         }
