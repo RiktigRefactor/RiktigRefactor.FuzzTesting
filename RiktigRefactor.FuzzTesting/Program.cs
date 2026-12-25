@@ -141,7 +141,7 @@ localCommand.SetAction((parseResult, cancellationToken) =>
 
     var (tool, candidates) = language switch
     {
-        "csharp" => (new CommandLineTool("riktig-cs", toolPath, [], workspace, timeLimit, skippedWarnings), new CSharpCandidateSource()),
+        "csharp" => (new CommandLineTool("riktig-cs", toolPath, [], workspace, timeLimit, skippedWarnings), new CSharpCandidateSource(workspace)),
         "typescript" => TypeScript(toolPath, parseResult.GetRequiredValue(nodeOption), workspace, timeLimit, skippedWarnings),
         "java" => Java(toolPath, parseResult.GetRequiredValue(javaOption), workspace, timeLimit, skippedWarnings),
         _ => (new RiktigPyTool(toolPath, timeLimit), new PythonCandidateSource(new RefactoringSiteFinder(parseResult.GetRequiredValue(pythonOption)))),

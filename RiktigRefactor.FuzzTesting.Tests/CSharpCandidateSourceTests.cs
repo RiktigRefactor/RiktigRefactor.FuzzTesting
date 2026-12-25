@@ -81,6 +81,21 @@ public class CSharpCandidateSourceTests
         Assert.NotEmpty(created);
     }
 
+    [Fact]
+    public void MovesIntoOtherTypesOfTheSameProjectOnly()
+    {
+        (string, string)[] files = [("App/Rates.cs", Rates), ("App/Totals.cs", "namespace Shop; class Totals; class Box<T>;"), ("Lib/Other.cs", "namespace Lib; static class Other;")];
+
+        var targets = Enumerable.Range(1, 40)
+            .SelectMany(seed => CSharpCandidateSource.Find(files, seed, path => path.Split('/')[0]))
+            .Where(site => site.Refactoring == "move-static-member" && site.Location.File == "App/Rates.cs" && !site.Options.ContainsKey("createTarget"))
+            .Select(site => (string)site.Options["target"]!)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Shop.Sums", "Shop.Totals"], targets);
+    }
+
     static IEnumerable<RefactoringAction> MoveSites() => Enumerable.Range(1, 8)
         .SelectMany(seed => CSharpCandidateSource.Find([("Rates.cs", Rates)], seed))
         .Where(site => site.Refactoring == "move-static-member");

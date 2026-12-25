@@ -10,14 +10,16 @@ using RiktigRefactor.FuzzTesting.ExternalTools;
 namespace RiktigRefactor.FuzzTesting.Local;
 
 /// <summary>Finds candidates by the syntax of the tracked C# files; the tool decides which of them it accepts.</summary>
-public class CSharpCandidateSource : ICandidateSource
+/// <param name="workspace">What riktig-cs loads; files outside it are not offered.</param>
+public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
 {
     const int MaxStatementsPerExtraction = 3;
 
     public async Task<IReadOnlyList<RefactoringAction>> FindAsync(string checkout, int seed, CancellationToken cancellationToken)
     {
         var files = new List<(string Path, string Text)>();
-        foreach (var path in await Git.ListTrackedFilesAsync(checkout, "*.cs", cancellationToken))
+        var tracked = await Git.ListTrackedFilesAsync(checkout, "*.cs", cancellationToken);
+        foreach (var path in CSharpWorkspace.FilesIn(checkout, workspace, tracked))
         {
             if (!IsGenerated(path))
             {
@@ -25,23 +27,31 @@ public class CSharpCandidateSource : ICandidateSource
             }
         }
 
-        return Find(files, seed);
+        return Find(files, seed, path => CSharpWorkspace.ProjectDirectoryOf(checkout, path));
     }
 
-    public static IReadOnlyList<RefactoringAction> Find(IReadOnlyList<(string Path, string Text)> files, int seed)
+    /// <param name="projectOf">Names the project of a file; by default all files are in one.</param>
+    public static IReadOnlyList<RefactoringAction> Find(IReadOnlyList<(string Path, string Text)> files, int seed, Func<string, string>? projectOf = null)
     {
+        projectOf ??= _ => string.Empty;
         var random = new Random(seed);
         var trees = files.Select(file => (file.Path, Tree: CSharpSyntaxTree.ParseText(file.Text))).ToList();
         var namesInUse = trees.SelectMany(file => file.Tree.GetRoot().DescendantTokens()).Where(token => token.IsKind(SyntaxKind.IdentifierToken)).Select(token => token.ValueText);
         var names = new FreshNameGenerator(random, namesInUse);
-        var staticClasses = trees.SelectMany(file => file.Tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()).Where(type => type.Modifiers.Any(SyntaxKind.StaticKeyword)).Select(QualifiedName).ToList();
+        // A member can move only to a type of its own project, and not to a generic one.
+        var targets = trees.ToLookup(
+            file => projectOf(file.Path),
+            file => file.Tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+                .Where(type => type is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax && type.TypeParameterList is null)
+                .Select(QualifiedName));
         var sites = new List<RefactoringAction>();
         foreach (var (path, tree) in trees)
         {
             var file = new SourceFile(path, tree.GetText(), sites, names, random);
+            var projectTargets = targets[projectOf(path)].SelectMany(names => names).Distinct(StringComparer.Ordinal).ToList();
             foreach (var node in tree.GetRoot().DescendantNodes())
             {
-                file.Add(node, staticClasses);
+                file.Add(node, projectTargets);
             }
         }
 
@@ -52,7 +62,7 @@ public class CSharpCandidateSource : ICandidateSource
         || path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)
         || path.Split('/').Any(part => part is "obj" or "bin");
 
-    static string QualifiedName(ClassDeclarationSyntax type) => string.Join('.', type.AncestorsAndSelf()
+    static string QualifiedName(TypeDeclarationSyntax type) => string.Join('.', type.AncestorsAndSelf()
         .Select(node => node switch
         {
             BaseNamespaceDeclarationSyntax space => space.Name.ToString(),
@@ -64,12 +74,12 @@ public class CSharpCandidateSource : ICandidateSource
 
     class SourceFile(string path, SourceText text, List<RefactoringAction> sites, FreshNameGenerator names, Random random)
     {
-        public void Add(SyntaxNode node, IReadOnlyList<string> staticClasses)
+        public void Add(SyntaxNode node, IReadOnlyList<string> targets)
         {
             switch (node)
             {
                 case MethodDeclarationSyntax method:
-                    AddMethod(method, staticClasses);
+                    AddMethod(method, targets);
                     break;
                 case BlockSyntax block:
                     AddStatementRuns(block);
@@ -78,10 +88,10 @@ public class CSharpCandidateSource : ICandidateSource
                     AddStatement(node);
                     break;
                 case VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax field } variable when IsStatic(field.Modifiers):
-                    MoveStaticMember(variable.Identifier, field, staticClasses);
+                    MoveStaticMember(variable.Identifier, field, targets);
                     break;
                 case PropertyDeclarationSyntax property when IsStatic(property.Modifiers):
-                    MoveStaticMember(property.Identifier, property, staticClasses);
+                    MoveStaticMember(property.Identifier, property, targets);
                     break;
                 case VariableDeclaratorSyntax { Parent.Parent: LocalDeclarationStatementSyntax } local:
                     AddLocal(local);
@@ -104,10 +114,12 @@ public class CSharpCandidateSource : ICandidateSource
         static bool IsStatic(SyntaxTokenList modifiers) => modifiers.Any(SyntaxKind.StaticKeyword) || modifiers.Any(SyntaxKind.ConstKeyword);
 
         // Half of the moves go to a new class, because few existing classes can take a given member.
-        void MoveStaticMember(SyntaxToken identifier, SyntaxNode member, IReadOnlyList<string> staticClasses)
+        void MoveStaticMember(SyntaxToken identifier, SyntaxNode member, IReadOnlyList<string> targets)
         {
             var options = new JsonObject { ["widenAccessibility"] = true };
-            if (staticClasses.Count == 0 || random.Next(2) == 0)
+            var declaring = member.Ancestors().OfType<TypeDeclarationSyntax>().Select(QualifiedName).FirstOrDefault();
+            var others = targets.Where(target => target != declaring).ToList();
+            if (others.Count == 0 || random.Next(2) == 0)
             {
                 var spaces = member.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(space => space.Name.ToString());
                 options["target"] = string.Join('.', spaces.Append(names.NewNameFor("Value")));
@@ -115,13 +127,13 @@ public class CSharpCandidateSource : ICandidateSource
             }
             else
             {
-                options["target"] = staticClasses[random.Next(staticClasses.Count)];
+                options["target"] = others[random.Next(others.Count)];
             }
 
             AtCursor("move-static-member", identifier, options);
         }
 
-        void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<string> staticClasses)
+        void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<string> targets)
         {
             Rename(method.Identifier);
             var parameters = method.ParameterList.Parameters.Select(parameter => parameter.Identifier.Text).ToList();
@@ -132,7 +144,7 @@ public class CSharpCandidateSource : ICandidateSource
                     AtCursor("convert-to-instance-method", method.Identifier, new JsonObject { ["receiver"] = parameter });
                 }
 
-                MoveStaticMember(method.Identifier, method, staticClasses);
+                MoveStaticMember(method.Identifier, method, targets);
             }
             else
             {
