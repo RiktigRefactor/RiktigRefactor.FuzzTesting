@@ -1,0 +1,125 @@
+name: Fuzz C#
+
+# Applies random refactorings of riktig-cs, built from RiktigRefactor.CSharp main, to real projects, and runs their tests.
+# Needs no fork, token or secret: see "Local runs" in docs/design.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: Refactorings to apply in each job
+        default: '30'
+      seeds:
+        description: Seeds, as a JSON list; each is a job per project and refactoring
+        default: '[1, 2]'
+  push:
+    branches:
+      - 'agent/fuzz-csharp-run*'
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.project.name }} ${{ matrix.refactoring }} ${{ matrix.seed }}
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(inputs.seeds || '[1, 2]') }}
+        refactoring: [rename, extract-method, extract-iife, move-static-member]
+        project:
+          - name: GuardClauses
+            repository: ardalis/GuardClauses
+            commit: 7a5cbc075fe80066682359b2d086ad3b86864c44
+            workspace: GuardClauses.slnx
+            test: dotnet test GuardClauses.slnx -p:TreatWarningsAsErrors=false
+          - name: MediatR
+            repository: jbogard/MediatR
+            commit: 1fad4c7a35c8dd4e733a0f8d43e28eddc1aa5f5b
+            workspace: MediatR.slnx
+            test: dotnet test MediatR.slnx -p:TreatWarningsAsErrors=false
+          # Its net462 tests run on Windows only: every target framework is built, and net10.0 is tested.
+          - name: Stateless
+            repository: dotnet-state-machine/stateless
+            commit: 11960687bb4124baf6cde0b7ea589d9c0abbb85d
+            workspace: Stateless.sln
+            test: dotnet build Stateless.sln -p:TreatWarningsAsErrors=false && dotnet test Stateless.sln --no-build -f net10.0 -p:TreatWarningsAsErrors=false
+          - name: Scrutor
+            repository: khellang/Scrutor
+            commit: 7f315dab5b0f7134a6be58941db1da8c904507e2
+            workspace: Scrutor.sln
+            test: dotnet build Scrutor.sln -p:TreatWarningsAsErrors=false && dotnet run --project test/Scrutor.Tests --no-build
+          - name: DiffPlex
+            repository: mmanela/diffplex
+            commit: 4ae5a4e53849f39e2c0c6aadc9965c3d57a808cb
+            workspace: Facts.DiffPlex/Facts.DiffPlex.csproj
+            test: dotnet test Facts.DiffPlex/Facts.DiffPlex.csproj -p:TreatWarningsAsErrors=false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: RiktigRefactor.FuzzTesting
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.CSharp
+          ref: main
+          path: RiktigRefactor.CSharp
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.project.repository }}
+          ref: ${{ matrix.project.commit }}
+          path: project
+          fetch-depth: 0
+          persist-credentials: false
+      # The projects' tests target several runtimes, and the tools need the .NET 11 SDK.
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+      - name: Build riktig-cs and riktig-fuzz
+        id: build
+        run: |
+          (cd RiktigRefactor.CSharp && dotnet publish RiktigRefactor.CSharp.Tool -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o "$RUNNER_TEMP/riktig-cs")
+          (cd RiktigRefactor.FuzzTesting && dotnet publish RiktigRefactor.FuzzTesting -c Release -o "$RUNNER_TEMP/riktig-fuzz")
+          echo "commit=$(git -C RiktigRefactor.CSharp rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Run
+        env:
+          PROJECT_TEST: ${{ matrix.project.test }}
+          WORKSPACE: ${{ matrix.project.workspace }}
+          REFACTORING: ${{ matrix.refactoring }}
+          SEED: ${{ matrix.seed }}
+          COUNT: ${{ inputs.count || '30' }}
+          TOOL_COMMIT: ${{ steps.build.outputs.commit }}
+        # The clone is made outside the checkouts, so that no global.json or Directory.Build.props of this repository reaches it.
+        run: |
+          "$RUNNER_TEMP/riktig-fuzz/riktig-fuzz" local --language csharp --checkout project \
+            --tool "$RUNNER_TEMP/riktig-cs/RiktigRefactor.CSharp.Tool" --tool-commit "$TOOL_COMMIT" \
+            --workspace "$WORKSPACE" --test "$PROJECT_TEST" --refactoring "$REFACTORING" --seed "$SEED" \
+            --count "$COUNT" --max-tries 2000 --minutes 60 \
+            --skip-visible-outside-workspace --skip-framework-may-use \
+            --output "$RUNNER_TEMP/run" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.project.name }}-${{ matrix.refactoring }}-${{ matrix.seed }}
+          path: ${{ runner.temp }}/run/report.json
+
+  summarize:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/reports
+      - run: python3 .github/summarize-local-runs.py "$RUNNER_TEMP/reports" | tee -a "$GITHUB_STEP_SUMMARY"

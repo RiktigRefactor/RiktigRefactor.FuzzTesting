@@ -192,6 +192,9 @@ With `--round-trip` (C# only), each Make Method Static is followed by Convert St
 The report counts how often the inverse gave back the original text, gave other text, or refused; none of these fails the run.
 Python has no round trip, because the inverse does not accept a `@staticmethod`.
 
+The [Fuzz C#](../.github/workflows/fuzz-csharp.yml) workflow does local runs of `riktig-cs` from RiktigRefactor.CSharp main on GitHub Actions, one job for each project, core refactoring and seed.
+It is started by hand, or by a push to a branch named `agent/fuzz-csharp-run…`, and its summary adds up how many refactorings were applied, tested and failed.
+
 ## Forks
 
 - Pushing to a fork does not notify the upstream project.
