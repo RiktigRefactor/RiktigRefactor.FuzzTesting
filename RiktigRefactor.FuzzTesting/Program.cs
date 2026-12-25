@@ -187,10 +187,12 @@ static async Task<int> Run(string entryPath, RunRequest request, string riktigPy
 
 static async Task<int> Local(string language, LocalRequest request, IRefactoringTool tool, ICandidateSource candidates, string? toolCommit, CancellationToken cancellationToken)
 {
-    var runner = new LocalRunner(tool, candidates, new ShellCommand(), Console.Error);
-    var report = new LocalReport(language, request.Seed, toolCommit, await runner.RunAsync(request, cancellationToken));
     var reportPath = Path.Combine(request.WorkDirectory, "report.json");
-    await File.WriteAllTextAsync(reportPath, report.ToJson(), cancellationToken);
+    Directory.CreateDirectory(request.WorkDirectory);
+    LocalReport ReportOf(LocalOutcome outcome) => new(language, request.Seed, toolCommit, outcome);
+    var runner = new LocalRunner(tool, candidates, new ShellCommand(), Console.Error, outcome => ReportOf(outcome).WriteAsync(reportPath, cancellationToken));
+    var report = ReportOf(await runner.RunAsync(request, cancellationToken));
+    await report.WriteAsync(reportPath, cancellationToken);
     Console.Write(report.ToText());
     Console.WriteLine($"Wrote {reportPath}");
     return report.ExitCode;

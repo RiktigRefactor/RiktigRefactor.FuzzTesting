@@ -105,12 +105,29 @@ public class LocalRunnerTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    // A run that is killed keeps what it has reported so far.
+    [Fact]
+    public async Task ReportsTheStepsAndRefusalsSoFarAfterEachCandidate()
+    {
+        var progress = new List<(LocalVerdict Verdict, int Tried, int Applied, int Refused)>();
+
+        await RunAsync(Sites("one", "refused"), progress: outcome =>
+        {
+            progress.Add((outcome.Verdict, outcome.Tried, outcome.Steps.Count, outcome.Refusals.Values.Sum()));
+            return Task.CompletedTask;
+        });
+
+        Assert.All(progress, report => Assert.Equal(LocalVerdict.Unfinished, report.Verdict));
+        Assert.Contains(progress, report => report.Tried == 1 && report.Applied + report.Refused == 1);
+        Assert.Equal((LocalVerdict.Unfinished, 2, 1, 1), progress[^1]);
+    }
+
     static FakeCandidates Sites(params string[] refactorings) => new(refactorings);
 
-    Task<LocalOutcome> RunAsync(ICandidateSource candidates, ITestCommand? tests = null)
+    Task<LocalOutcome> RunAsync(ICandidateSource candidates, ITestCommand? tests = null, Func<LocalOutcome, Task>? progress = null)
     {
         var request = new LocalRequest(this._checkout, $"{this._directory.Path}/work", null, "the tests", TimeSpan.FromMinutes(1), Seed: 1, Count: 10, MaxTries: 100, [], RoundTrip: false);
-        var runner = new LocalRunner(new FakeTool(), candidates, tests ?? new FakeTests(code => !code.Contains("breaks", StringComparison.Ordinal)), TextWriter.Null);
+        var runner = new LocalRunner(new FakeTool(), candidates, tests ?? new FakeTests(code => !code.Contains("breaks", StringComparison.Ordinal)), TextWriter.Null, progress);
         return runner.RunAsync(request, CancellationToken.None);
     }
 

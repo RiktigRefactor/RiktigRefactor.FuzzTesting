@@ -19,6 +19,13 @@ public record LocalReport(string Language, int Seed, string? ToolCommit, LocalOu
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
 
+    /// <summary>Replaces the file in one step, so that it is whole when the run is killed.</summary>
+    public async Task WriteAsync(string path, CancellationToken cancellationToken)
+    {
+        await File.WriteAllTextAsync(path + ".partial", ToJson(), cancellationToken);
+        File.Move(path + ".partial", path, overwrite: true);
+    }
+
     public string ToText()
     {
         var text = new StringBuilder();

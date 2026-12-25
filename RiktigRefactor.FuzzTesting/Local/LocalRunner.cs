@@ -9,7 +9,8 @@ namespace RiktigRefactor.FuzzTesting.Local;
 /// Applies random refactorings, one after another, to a clone of a checkout, and compares the project's own tests before and after.
 /// When they fail afterwards, finds the first refactoring that breaks them.
 /// </summary>
-public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log)
+/// <param name="progress">Gets what the run has done so far, after each candidate tried, so that a run that is killed keeps it.</param>
+public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log, Func<LocalOutcome, Task>? progress = null)
 {
     const int TestOutputLength = 4000;
 
@@ -34,7 +35,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         }
 
         await ResetAsync(clone, cancellationToken);
-        await RefactorAsync(session, cancellationToken);
+        await RefactorAsync(session, commit, cancellationToken);
         var after = await TestAsync(session, cancellationToken);
         if (after.ExitCode == 0)
         {
@@ -48,6 +49,8 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
             return session.Outcome(LocalVerdict.Stale, commit, testOutput: Tail(after));
         }
 
+        // Finding the step that breaks them takes a test run for each halving.
+        await ReportProgressAsync(session, commit, Tail(after));
         var (guilty, diff, output) = await FindGuiltyAsync(session, after, cancellationToken);
         return session.Outcome(LocalVerdict.Broken, commit, guilty, diff, output);
     }
@@ -69,7 +72,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         }
     }
 
-    async Task RefactorAsync(Session session, CancellationToken cancellationToken)
+    async Task RefactorAsync(Session session, string commit, CancellationToken cancellationToken)
     {
         var random = new Random(session.Request.Seed);
         var pool = new List<RefactoringAction>();
@@ -105,7 +108,9 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
             }
 
             session.Tried++;
-            if (!await TryApplyAsync(session, candidate, cancellationToken))
+            var isApplied = await TryApplyAsync(session, candidate, cancellationToken);
+            await ReportProgressAsync(session, commit);
+            if (!isApplied)
             {
                 continue;
             }
@@ -118,6 +123,16 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
                 // The text is as it was, so the candidates still fit it.
                 poolIsStale = false;
             }
+
+            await ReportProgressAsync(session, commit);
+        }
+    }
+
+    async Task ReportProgressAsync(Session session, string commit, string? testOutput = null)
+    {
+        if (progress is not null)
+        {
+            await progress(session.Outcome(LocalVerdict.Unfinished, commit, testOutput: testOutput));
         }
     }
 

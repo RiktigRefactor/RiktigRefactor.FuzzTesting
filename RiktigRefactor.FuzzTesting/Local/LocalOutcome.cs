@@ -12,6 +12,9 @@ public enum LocalVerdict
 
     /// <summary>The setup or the tests fail on the checkout as it is, so there is nothing to compare with.</summary>
     Stale,
+
+    /// <summary>The run has not ended, or was killed before it did: its tests were not run after the refactorings, or the step that breaks them was not found.</summary>
+    Unfinished,
 }
 
 /// <param name="Refusals">How often each "refactoring: reason code" refused.</param>
