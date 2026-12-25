@@ -33,7 +33,7 @@ public class LocalRunnerTests : IDisposable
     public async Task RecordsTheLineThatAStepWasAskedAbout()
     {
         File.WriteAllText($"{this._checkout}/code.txt", "  total = 0\n");
-        RunGit("commit", "-qam", "A line to ask about");
+        RunGit("-c", "user.name=Upstream", "-c", "user.email=upstream@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "--all", "-m", "A line to ask about");
 
         var outcome = await RunAsync(Sites("one"));
 
