@@ -30,6 +30,17 @@ public class LocalRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task RecordsTheLineThatAStepWasAskedAbout()
+    {
+        File.WriteAllText($"{this._checkout}/code.txt", "  total = 0\n");
+        RunGit("commit", "-qam", "A line to ask about");
+
+        var outcome = await RunAsync(Sites("one"));
+
+        Assert.Equal("code.txt: total = 0", Assert.Single(outcome.Steps).Site);
+    }
+
+    [Fact]
     public async Task NamesTheRefactoringThatBreaksTheTests()
     {
         var outcome = await RunAsync(Sites("one", "two", "breaks", "three", "four"));

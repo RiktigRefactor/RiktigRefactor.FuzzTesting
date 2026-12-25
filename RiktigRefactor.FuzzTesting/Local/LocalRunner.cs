@@ -189,6 +189,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
 
     async Task<bool> TryApplyAsync(Session session, RefactoringAction action, CancellationToken cancellationToken)
     {
+        var site = await SiteAsync(session.Clone, action, cancellationToken);
         var attempt = await tool.ApplyAsync(session.Clone, action, cancellationToken);
         if (attempt.Outcome == ToolOutcome.Error && !session.Errors.Any(error => error.Command == attempt.Command))
         {
@@ -207,8 +208,16 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         }
 
         log.WriteLine($"Applied {action.Describe()}");
-        session.Steps.Add(new AppliedStep(action, attempt.Command));
+        session.Steps.Add(new AppliedStep(action, attempt.Command, site));
         return true;
+    }
+
+    /// <summary>The file and the line's text, which name a place better than a line number that earlier steps move.</summary>
+    static async Task<string> SiteAsync(string clone, RefactoringAction action, CancellationToken cancellationToken)
+    {
+        var (file, start, _) = action.Location;
+        var lines = await File.ReadAllLinesAsync(Path.Combine(clone, file), cancellationToken);
+        return $"{file}: {lines.ElementAtOrDefault(start.Line - 1)?.Trim()}";
     }
 
     /// <returns>Whether the inverse gave back the original text.</returns>
