@@ -90,10 +90,11 @@ var refactoringOption = new Option<string[]>("--refactoring") { Description = "A
 var roundTripOption = new Option<bool>("--round-trip") { Description = "C# only: apply Make Method Static, each followed by Convert Static Method to Instance Method." };
 var minutesOption = new Option<int?>("--minutes") { Description = "How long the run may take: it stops applying in time to test the result. The default is no limit." };
 var skipVisibleOutsideOption = new Option<bool>("--skip-visible-outside-workspace") { Description = "Leave out changes that warn visible-outside-workspace, when tests use the code from outside the workspace. Not for Python." };
+var skipFrameworkOption = new Option<bool>("--skip-framework-may-use") { Description = "C# only: leave out changes that warn framework-may-use, which riktig-cs may make and break tests that a framework finds." };
 var outputOption = new Option<string?>("--output") { Description = "The directory for the clone and report.json. The default is a new temporary directory." };
 var localCommand = new Command("local", "Apply random refactorings to a clone of a checkout, and run the project's tests before and after. Needs no fork or token.")
 {
-    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, javaOption, skipVisibleOutsideOption, minutesOption, outputOption,
+    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, javaOption, skipVisibleOutsideOption, minutesOption, skipFrameworkOption, outputOption,
 };
 localCommand.Validators.Add(result =>
 {
@@ -127,12 +128,22 @@ localCommand.SetAction((parseResult, cancellationToken) =>
     var toolPath = Path.GetFullPath(parseResult.GetRequiredValue(toolOption));
     var timeLimit = TimeSpan.FromMinutes(3);
     var workspace = parseResult.GetRequiredValue(workspaceOption);
-    var skipVisibleOutside = parseResult.GetValue(skipVisibleOutsideOption);
+    List<string> skippedWarnings = [];
+    if (parseResult.GetValue(skipVisibleOutsideOption))
+    {
+        skippedWarnings.Add("visible-outside-workspace");
+    }
+
+    if (parseResult.GetValue(skipFrameworkOption))
+    {
+        skippedWarnings.Add("framework-may-use");
+    }
+
     var (tool, candidates) = language switch
     {
-        "csharp" => (new CommandLineTool("riktig-cs", toolPath, [], workspace, timeLimit, skipVisibleOutside), new CSharpCandidateSource()),
-        "typescript" => TypeScript(toolPath, parseResult.GetRequiredValue(nodeOption), workspace, timeLimit, skipVisibleOutside),
-        "java" => Java(toolPath, parseResult.GetRequiredValue(javaOption), workspace, timeLimit, skipVisibleOutside),
+        "csharp" => (new CommandLineTool("riktig-cs", toolPath, [], workspace, timeLimit, skippedWarnings), new CSharpCandidateSource()),
+        "typescript" => TypeScript(toolPath, parseResult.GetRequiredValue(nodeOption), workspace, timeLimit, skippedWarnings),
+        "java" => Java(toolPath, parseResult.GetRequiredValue(javaOption), workspace, timeLimit, skippedWarnings),
         _ => (new RiktigPyTool(toolPath, timeLimit), new PythonCandidateSource(new RefactoringSiteFinder(parseResult.GetRequiredValue(pythonOption)))),
     };
     return Local(language, request, tool, candidates, parseResult.GetValue(toolCommitOption), cancellationToken);
@@ -141,17 +152,17 @@ localCommand.SetAction((parseResult, cancellationToken) =>
 var rootCommand = new RootCommand("Tests the RiktigRefactor tools on real open-source projects.") { validateCommand, curateCommand, runCommand, localCommand };
 return await rootCommand.Parse(args).InvokeAsync();
 
-static (IRefactoringTool Tool, ICandidateSource Candidates) TypeScript(string toolPath, string node, string workspace, TimeSpan timeLimit, bool skipVisibleOutside)
+static (IRefactoringTool Tool, ICandidateSource Candidates) TypeScript(string toolPath, string node, string workspace, TimeSpan timeLimit, IReadOnlyList<string> skippedWarnings)
 {
     var tsconfig = workspace.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? workspace : Path.Combine(workspace, "tsconfig.json");
     var directory = Path.GetDirectoryName(tsconfig) is { Length: > 0 } parent ? parent : ".";
     return (
-        new CommandLineTool("riktig-ts", node, [toolPath], tsconfig, timeLimit, skipVisibleOutside),
+        new CommandLineTool("riktig-ts", node, [toolPath], tsconfig, timeLimit, skippedWarnings),
         new ScriptCandidateSource(node, "find_typescript_sites.js", directory, ["*.ts", "*.tsx", "*.mts", "*.cts"], [Path.GetFileName(tsconfig), toolPath]));
 }
 
-static (IRefactoringTool Tool, ICandidateSource Candidates) Java(string toolPath, string java, string workspace, TimeSpan timeLimit, bool skipVisibleOutside) => (
-    new CommandLineTool("riktig-java", java, ["-jar", toolPath], workspace, timeLimit, skipVisibleOutside),
+static (IRefactoringTool Tool, ICandidateSource Candidates) Java(string toolPath, string java, string workspace, TimeSpan timeLimit, IReadOnlyList<string> skippedWarnings) => (
+    new CommandLineTool("riktig-java", java, ["-jar", toolPath], workspace, timeLimit, skippedWarnings),
     new ScriptCandidateSource(java, "FindJavaSites.java", workspace, ["*.java"], []));
 
 static int Validate(string corpusDirectory)

@@ -10,10 +10,11 @@ namespace RiktigRefactor.FuzzTesting.Local;
 /// <param name="name">What the commands in the report call the tool.</param>
 /// <param name="executablePath">The program to start: the tool, or what runs it.</param>
 /// <param name="leadingArguments">The arguments before the tool's own, such as the script that <paramref name="executablePath"/> runs.</param>
-/// <param name="skipVisibleOutside">
-/// Leave out a change that warns <c>visible-outside-workspace</c>, for a project whose tests use the code from outside the workspace.
+/// <param name="skippedWarnings">
+/// Leave out a change that warns one of these: <c>visible-outside-workspace</c> for a project whose tests use the code from outside the workspace,
+/// <c>framework-may-use</c> for one whose tests a framework finds by what the change alters.
 /// </param>
-public partial class CommandLineTool(string name, string executablePath, IReadOnlyList<string> leadingArguments, string workspace, TimeSpan timeLimit, bool skipVisibleOutside = false) : IRefactoringTool
+public partial class CommandLineTool(string name, string executablePath, IReadOnlyList<string> leadingArguments, string workspace, TimeSpan timeLimit, IReadOnlyList<string>? skippedWarnings = null) : IRefactoringTool
 {
     readonly Dictionary<string, IReadOnlySet<string>> _flagsByRefactoring = [];
 
@@ -24,10 +25,10 @@ public partial class CommandLineTool(string name, string executablePath, IReadOn
         var command = $"{name} {string.Join(' ', arguments)}";
         try
         {
-            if (skipVisibleOutside)
+            if (skippedWarnings is { Count: > 0 })
             {
                 var preview = await ProcessRunner.RunAsync(executablePath, [.. leadingArguments, .. arguments.Where(argument => argument != "--apply")], checkout, timeLimit: timeLimit, cancellationToken: cancellationToken);
-                if (preview.ExitCode == 0 && preview.StandardOutput.Contains("\"visible-outside-workspace\"", StringComparison.Ordinal))
+                if (preview.ExitCode == 0 && skippedWarnings.Any(warning => preview.StandardOutput.Contains($"\"{warning}\"", StringComparison.Ordinal)))
                 {
                     return new ToolAttempt(ToolOutcome.Refused, command, preview.StandardOutput);
                 }

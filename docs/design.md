@@ -182,6 +182,9 @@ Use it when tests use the code from outside the workspace, where the tool can't 
 Those changes then go untested.
 It is not for Python.
 
+With `--skip-framework-may-use`, a change that `riktig-cs` warns `framework-may-use` about is left out in the same way:
+names that only a framework looks up are out of scope, so a test that fails because of one is no finding.
+
 `riktig-java` compiles the workspace against the JDK alone, so it refuses a workspace that imports a library.
 Give it a source tree without dependencies, such as `src/main/java` of a library that has none; `--test` can still run the project's whole build.
 

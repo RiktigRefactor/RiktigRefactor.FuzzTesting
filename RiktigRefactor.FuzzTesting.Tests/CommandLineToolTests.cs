@@ -17,7 +17,7 @@ public class CommandLineToolTests
             console.log('{ "status": "success", "warnings": [ { "code": "visible-outside-workspace" } ] }');
             """,
             TestContext.Current.CancellationToken);
-        var tool = new CommandLineTool("tool", "node", [script], "src", TimeSpan.FromMinutes(1), skipVisibleOutside: true);
+        var tool = new CommandLineTool("tool", "node", [script], "src", TimeSpan.FromMinutes(1), skippedWarnings: ["visible-outside-workspace"]);
         var start = new Position(1, 1);
 
         var attempt = await tool.ApplyAsync(checkout.Path, new RefactoringAction("rename", new Location("A.java", start, start), []), TestContext.Current.CancellationToken);
