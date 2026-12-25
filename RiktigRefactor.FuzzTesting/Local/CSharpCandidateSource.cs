@@ -43,12 +43,13 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
             file => projectOf(file.Path),
             file => file.Tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
                 .Where(type => type is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax && type.TypeParameterList is null)
-                .Select(QualifiedName));
+                .Select(type => (Name: QualifiedName(type), IsStatic: type.Modifiers.Any(SyntaxKind.StaticKeyword))));
         var sites = new List<RefactoringAction>();
         foreach (var (path, tree) in trees)
         {
             var file = new SourceFile(path, tree.GetText(), sites, names, random);
-            var projectTargets = targets[projectOf(path)].SelectMany(names => names).Distinct(StringComparer.Ordinal).ToList();
+            // The parts of a partial class need not all say that it is static.
+            var projectTargets = targets[projectOf(path)].SelectMany(types => types).GroupBy(type => type.Name, StringComparer.Ordinal).Select(parts => (Name: parts.Key, IsStatic: parts.Any(part => part.IsStatic))).ToList();
             foreach (var node in tree.GetRoot().DescendantNodes())
             {
                 file.Add(node, projectTargets);
@@ -74,7 +75,7 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
 
     class SourceFile(string path, SourceText text, List<RefactoringAction> sites, FreshNameGenerator names, Random random)
     {
-        public void Add(SyntaxNode node, IReadOnlyList<string> targets)
+        public void Add(SyntaxNode node, IReadOnlyList<(string Name, bool IsStatic)> targets)
         {
             switch (node)
             {
@@ -114,11 +115,13 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
         static bool IsStatic(SyntaxTokenList modifiers) => modifiers.Any(SyntaxKind.StaticKeyword) || modifiers.Any(SyntaxKind.ConstKeyword);
 
         // Half of the moves go to a new class, because few existing classes can take a given member.
-        void MoveStaticMember(SyntaxToken identifier, SyntaxNode member, IReadOnlyList<string> targets)
+        void MoveStaticMember(SyntaxToken identifier, SyntaxNode member, IReadOnlyList<(string Name, bool IsStatic)> targets)
         {
             var options = new JsonObject { ["widenAccessibility"] = true };
             var declaring = member.Ancestors().OfType<TypeDeclarationSyntax>().Select(QualifiedName).FirstOrDefault();
-            var others = targets.Where(target => target != declaring).ToList();
+            // An extension method can live in a static class only.
+            var isExtension = member is MethodDeclarationSyntax { ParameterList.Parameters: [var first, ..] } && first.Modifiers.Any(SyntaxKind.ThisKeyword);
+            var others = targets.Where(target => target.Name != declaring && (target.IsStatic || !isExtension)).Select(target => target.Name).ToList();
             if (others.Count == 0 || random.Next(2) == 0)
             {
                 var spaces = member.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(space => space.Name.ToString());
@@ -133,7 +136,7 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
             AtCursor("move-static-member", identifier, options);
         }
 
-        void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<string> targets)
+        void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<(string Name, bool IsStatic)> targets)
         {
             Rename(method.Identifier);
             var parameters = method.ParameterList.Parameters.Select(parameter => parameter.Identifier.Text).ToList();

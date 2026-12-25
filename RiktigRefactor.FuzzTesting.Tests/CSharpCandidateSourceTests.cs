@@ -96,6 +96,20 @@ public class CSharpCandidateSourceTests
         Assert.Equal(["Shop.Sums", "Shop.Totals"], targets);
     }
 
+    [Fact]
+    public void MovesAnExtensionMethodOnlyIntoAStaticClass()
+    {
+        (string, string)[] files = [("Twice.cs", "static class Numbers { static int Twice(this int number) => number * 2; } static class Sums; class Totals;")];
+
+        var targets = Enumerable.Range(1, 40)
+            .SelectMany(seed => CSharpCandidateSource.Find(files, seed))
+            .Where(site => site.Refactoring == "move-static-member" && !site.Options.ContainsKey("createTarget"))
+            .Select(site => (string)site.Options["target"]!)
+            .Distinct();
+
+        Assert.Equal(["Sums"], targets);
+    }
+
     static IEnumerable<RefactoringAction> MoveSites() => Enumerable.Range(1, 8)
         .SelectMany(seed => CSharpCandidateSource.Find([("Rates.cs", Rates)], seed))
         .Where(site => site.Refactoring == "move-static-member");
