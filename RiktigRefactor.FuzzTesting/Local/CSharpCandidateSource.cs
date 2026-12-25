@@ -77,6 +77,12 @@ public class CSharpCandidateSource : ICandidateSource
                 case StatementSyntax or UsingDirectiveSyntax:
                     AddStatement(node);
                     break;
+                case VariableDeclaratorSyntax { Parent.Parent: FieldDeclarationSyntax field } variable when IsStatic(field.Modifiers):
+                    MoveStaticMember(variable.Identifier, field, staticClasses);
+                    break;
+                case PropertyDeclarationSyntax property when IsStatic(property.Modifiers):
+                    MoveStaticMember(property.Identifier, property, staticClasses);
+                    break;
                 case VariableDeclaratorSyntax { Parent.Parent: LocalDeclarationStatementSyntax } local:
                     AddLocal(local);
                     break;
@@ -95,6 +101,26 @@ public class CSharpCandidateSource : ICandidateSource
             }
         }
 
+        static bool IsStatic(SyntaxTokenList modifiers) => modifiers.Any(SyntaxKind.StaticKeyword) || modifiers.Any(SyntaxKind.ConstKeyword);
+
+        // Half of the moves go to a new class, because few existing classes can take a given member.
+        void MoveStaticMember(SyntaxToken identifier, SyntaxNode member, IReadOnlyList<string> staticClasses)
+        {
+            var options = new JsonObject { ["widenAccessibility"] = true };
+            if (staticClasses.Count == 0 || random.Next(2) == 0)
+            {
+                var spaces = member.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(space => space.Name.ToString());
+                options["target"] = string.Join('.', spaces.Append(names.NewNameFor("Value")));
+                options["createTarget"] = true;
+            }
+            else
+            {
+                options["target"] = staticClasses[random.Next(staticClasses.Count)];
+            }
+
+            AtCursor("move-static-member", identifier, options);
+        }
+
         void AddMethod(MethodDeclarationSyntax method, IReadOnlyList<string> staticClasses)
         {
             Rename(method.Identifier);
@@ -106,10 +132,7 @@ public class CSharpCandidateSource : ICandidateSource
                     AtCursor("convert-to-instance-method", method.Identifier, new JsonObject { ["receiver"] = parameter });
                 }
 
-                if (staticClasses.Count > 0)
-                {
-                    AtCursor("move-static-member", method.Identifier, new JsonObject { ["target"] = staticClasses[random.Next(staticClasses.Count)] });
-                }
+                MoveStaticMember(method.Identifier, method, staticClasses);
             }
             else
             {

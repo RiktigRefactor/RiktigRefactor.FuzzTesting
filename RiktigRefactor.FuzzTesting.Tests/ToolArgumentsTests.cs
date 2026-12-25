@@ -46,6 +46,16 @@ public class ToolArgumentsTests
         Assert.Contains("--parameters b,a", string.Join(' ', arguments), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void GivesATrueOptionAsABareFlag()
+    {
+        var action = Action("move-static-member", new Position(1, 1), new Position(1, 1), new JsonObject { ["createTarget"] = true });
+
+        var arguments = ToolArguments.For("App.csproj", action, Flags("--at"));
+
+        Assert.Contains("--create-target --apply", string.Join(' ', arguments), StringComparison.Ordinal);
+    }
+
     static HashSet<string> Flags(params string[] flags) => [.. flags];
 
     static RefactoringAction Action(string refactoring, Position start, Position end, JsonObject options) => new(refactoring, new Location("Order.cs", start, end), options);

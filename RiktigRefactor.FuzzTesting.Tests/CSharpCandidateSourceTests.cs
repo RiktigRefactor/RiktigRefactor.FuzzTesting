@@ -16,6 +16,18 @@ public class CSharpCandidateSourceTests
         }
         """;
 
+    const string Rates = """
+        namespace Shop;
+
+        class Rates
+        {
+            static int Basic = 1;
+            static int Double() => Basic * 2;
+        }
+
+        static class Sums;
+        """;
+
     [Fact]
     public void FindsAPlaceToMakeAMethodStaticAtItsName()
     {
@@ -48,6 +60,30 @@ public class CSharpCandidateSourceTests
 
         Assert.Equal(first.Select(Text), second.Select(Text));
     }
+
+    [Fact]
+    public void OffersToMoveStaticMethodsAndFields()
+    {
+        var moved = MoveSites().Select(site => site.Location.Start).Distinct();
+
+        Assert.Equal([new Position(5, 16), new Position(6, 16)], moved);
+    }
+
+    [Fact]
+    public void LetsAMoveWidenAccessibility() => Assert.All(MoveSites(), site => Assert.True((bool)site.Options["widenAccessibility"]!));
+
+    [Fact]
+    public void MovesAlsoToANewClassInTheSameNamespace()
+    {
+        var created = MoveSites().Where(site => site.Options.ContainsKey("createTarget")).Select(site => (string)site.Options["target"]!);
+
+        Assert.All(created, target => Assert.Matches("^Shop\\.[A-Z]", target));
+        Assert.NotEmpty(created);
+    }
+
+    static IEnumerable<RefactoringAction> MoveSites() => Enumerable.Range(1, 8)
+        .SelectMany(seed => CSharpCandidateSource.Find([("Rates.cs", Rates)], seed))
+        .Where(site => site.Refactoring == "move-static-member");
 
     static string Text(RefactoringAction action) => action.Describe() + action.Options.ToJsonString();
 

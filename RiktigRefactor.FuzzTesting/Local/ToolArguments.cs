@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using RiktigRefactor.FuzzTesting.Corpus;
 
@@ -27,7 +28,14 @@ public static class ToolArguments
 
         foreach (var (name, value) in action.Options)
         {
-            arguments.AddRange([FlagFor(name), ValueText(value!)]);
+            if (value!.GetValueKind() == JsonValueKind.True)
+            {
+                arguments.Add(FlagFor(name));
+            }
+            else
+            {
+                arguments.AddRange([FlagFor(name), ValueText(value)]);
+            }
         }
 
         if (optionFlags.Contains("--experimental"))
