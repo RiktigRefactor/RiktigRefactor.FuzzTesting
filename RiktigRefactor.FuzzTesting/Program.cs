@@ -88,11 +88,12 @@ var countOption = new Option<int>("--count") { Description = "How many refactori
 var maxTriesOption = new Option<int>("--max-tries") { Description = "How many candidates to try at most, refused ones included.", DefaultValueFactory = _ => 200 };
 var refactoringOption = new Option<string[]>("--refactoring") { Description = "A refactoring to try; repeat for several. The default is all of them." };
 var roundTripOption = new Option<bool>("--round-trip") { Description = "C# only: apply Make Method Static, each followed by Convert Static Method to Instance Method." };
+var minutesOption = new Option<int?>("--minutes") { Description = "How long the run may take: it stops applying in time to test the result. The default is no limit." };
 var skipVisibleOutsideOption = new Option<bool>("--skip-visible-outside-workspace") { Description = "Leave out changes that warn visible-outside-workspace, when tests use the code from outside the workspace. Not for Python." };
 var outputOption = new Option<string?>("--output") { Description = "The directory for the clone and report.json. The default is a new temporary directory." };
 var localCommand = new Command("local", "Apply random refactorings to a clone of a checkout, and run the project's tests before and after. Needs no fork or token.")
 {
-    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, javaOption, skipVisibleOutsideOption, outputOption,
+    languageOption, checkoutOption, toolOption, toolCommitOption, workspaceOption, testOption, setupOption, testTimeoutOption, localSeedOption, countOption, maxTriesOption, refactoringOption, roundTripOption, pythonOption, nodeOption, javaOption, skipVisibleOutsideOption, minutesOption, outputOption,
 };
 localCommand.Validators.Add(result =>
 {
@@ -120,7 +121,8 @@ localCommand.SetAction((parseResult, cancellationToken) =>
         parseResult.GetValue(countOption),
         parseResult.GetValue(maxTriesOption),
         parseResult.GetValue(refactoringOption) ?? [],
-        parseResult.GetValue(roundTripOption));
+        parseResult.GetValue(roundTripOption),
+        parseResult.GetValue(minutesOption) is { } minutes ? TimeSpan.FromMinutes(minutes) : null);
     var language = parseResult.GetRequiredValue(languageOption);
     var toolPath = Path.GetFullPath(parseResult.GetRequiredValue(toolOption));
     var timeLimit = TimeSpan.FromMinutes(3);

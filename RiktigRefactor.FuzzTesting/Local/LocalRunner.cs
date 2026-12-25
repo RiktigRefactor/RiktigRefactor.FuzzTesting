@@ -10,8 +10,10 @@ namespace RiktigRefactor.FuzzTesting.Local;
 /// When they fail afterwards, finds the first refactoring that breaks them.
 /// </summary>
 /// <param name="progress">Gets what the run has done so far, after each candidate tried, so that a run that is killed keeps it.</param>
-public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log, Func<LocalOutcome, Task>? progress = null)
+public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candidates, ITestCommand testCommand, TextWriter log, Func<LocalOutcome, Task>? progress = null, TimeProvider? clock = null)
 {
+    readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     const int TestOutputLength = 4000;
 
     public async Task<LocalOutcome> RunAsync(LocalRequest request, CancellationToken cancellationToken)
@@ -21,14 +23,16 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         await Git.CloneAsync(Path.GetFullPath(request.Checkout), clone, cancellationToken);
         await CopyOriginAsync(Path.GetFullPath(request.Checkout), clone, cancellationToken);
         var commit = (await Git.RunAsync(clone, ["rev-parse", "HEAD"], cancellationToken)).Trim();
-        var session = new Session(clone, request);
+        var session = new Session(clone, request, this._clock.GetTimestamp());
 
         if (request.SetupCommand is not null && (await testCommand.RunAsync(clone, request.SetupCommand, request.TestTimeLimit, cancellationToken)) is { ExitCode: not 0 } setup)
         {
             return session.Outcome(LocalVerdict.Stale, commit, testOutput: Tail(setup));
         }
 
+        var baselineStart = this._clock.GetTimestamp();
         var baseline = await TestAsync(session, cancellationToken);
+        session.TestDuration = this._clock.GetElapsedTime(baselineStart);
         if (baseline.ExitCode != 0)
         {
             return session.Outcome(LocalVerdict.Stale, commit, testOutput: Tail(baseline));
@@ -79,7 +83,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         var poolIsStale = true;
         var triedSinceLastChange = new HashSet<string>(StringComparer.Ordinal);
         var restoredMethods = new HashSet<string>(StringComparer.Ordinal);
-        while (session.Steps.Count < session.Request.Count && session.Tried < session.Request.MaxTries)
+        while (session.Steps.Count < session.Request.Count && session.Tried < session.Request.MaxTries && HasTimeToApply(session))
         {
             if (poolIsStale)
             {
@@ -108,7 +112,15 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
             }
 
             session.Tried++;
+            var applyStart = this._clock.GetTimestamp();
             var isApplied = await TryApplyAsync(session, candidate, cancellationToken);
+            var applyDuration = this._clock.GetElapsedTime(applyStart);
+            session.LongestApply = applyDuration > session.LongestApply ? applyDuration : session.LongestApply;
+            if (isApplied)
+            {
+                session.TimeApplying += applyDuration;
+            }
+
             await ReportProgressAsync(session, commit);
             if (!isApplied)
             {
@@ -126,6 +138,34 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
 
             await ReportProgressAsync(session, commit);
         }
+    }
+
+    /// <summary>
+    /// Whether another refactoring still leaves time to test the result.
+    /// A third of the budget is kept back, to find the step that breaks the tests.
+    /// </summary>
+    bool HasTimeToApply(Session session)
+    {
+        if (session.Request.TimeBudget is not { } budget)
+        {
+            return true;
+        }
+
+        var testingTwice = (2 * session.TestDuration) + session.LongestApply;
+        var kept = testingTwice > budget / 3 ? testingTwice : budget / 3;
+        return this._clock.GetElapsedTime(session.Start) < budget - kept;
+    }
+
+    /// <summary>Whether the first <paramref name="count"/> steps can be applied again and tested before the budget is up.</summary>
+    bool HasTimeToTestFirst(Session session, int count)
+    {
+        if (session.Request.TimeBudget is not { } budget)
+        {
+            return true;
+        }
+
+        var replay = session.TimeApplying * count / session.Steps.Count;
+        return this._clock.GetElapsedTime(session.Start) + replay + session.TestDuration <= budget;
     }
 
     async Task ReportProgressAsync(Session session, string commit, string? testOutput = null)
@@ -209,7 +249,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
     }
 
     /// <summary>Binary search for the shortest prefix of the steps after which the tests fail; the tool gives the same edits each time.</summary>
-    async Task<(AppliedStep Guilty, string Diff, string TestOutput)> FindGuiltyAsync(Session session, ProcessResult failure, CancellationToken cancellationToken)
+    async Task<(AppliedStep? Guilty, string? Diff, string TestOutput)> FindGuiltyAsync(Session session, ProcessResult failure, CancellationToken cancellationToken)
     {
         var passing = 0;
         var failing = session.Steps.Count;
@@ -217,6 +257,12 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
         while (failing - passing > 1)
         {
             var middle = (passing + failing) / 2;
+            if (!HasTimeToTestFirst(session, middle))
+            {
+                log.WriteLine("There is no time left to find the refactoring that breaks the tests.");
+                return (null, null, failingOutput);
+            }
+
             log.WriteLine($"Testing the first {middle.ToString(CultureInfo.InvariantCulture)} of {session.Steps.Count.ToString(CultureInfo.InvariantCulture)} refactorings.");
             await ReplayAsync(session, middle, cancellationToken);
             var result = await TestAsync(session, cancellationToken);
@@ -229,6 +275,11 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
                 failing = middle;
                 failingOutput = Tail(result);
             }
+        }
+
+        if (!HasTimeToTestFirst(session, failing))
+        {
+            return (null, null, failingOutput);
         }
 
         var guilty = session.Steps[failing - 1];
@@ -275,9 +326,18 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
     [GeneratedRegex("\"code\"\\s*:\\s*\"([a-z0-9-]+)\"")]
     private static partial Regex RefusalCodePattern();
 
-    class Session(string clone, LocalRequest request)
+    class Session(string clone, LocalRequest request, long start)
     {
         public string Clone => clone;
+
+        public long Start => start;
+
+        public TimeSpan TestDuration { get; set; }
+
+        public TimeSpan LongestApply { get; set; }
+
+        /// <summary>How long applying the steps took, which replaying them takes again.</summary>
+        public TimeSpan TimeApplying { get; set; }
 
         public LocalRequest Request => request;
 

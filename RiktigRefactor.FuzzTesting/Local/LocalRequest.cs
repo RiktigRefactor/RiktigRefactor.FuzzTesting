@@ -6,6 +6,7 @@
 /// <param name="Count">How many refactorings to apply.</param>
 /// <param name="MaxTries">How many candidates to try at most, refused ones included.</param>
 /// <param name="Refactorings">The refactorings to try; all when empty.</param>
+/// <param name="TimeBudget">How long the run may take; it stops applying in time to test the result, and finds the step that breaks the tests only if there is time.</param>
 /// <param name="RoundTrip">Apply Make Method Static, each followed by its inverse.</param>
 public record LocalRequest(
     string Checkout,
@@ -17,4 +18,5 @@ public record LocalRequest(
     int Count,
     int MaxTries,
     IReadOnlyList<string> Refactorings,
-    bool RoundTrip);
+    bool RoundTrip,
+    TimeSpan? TimeBudget = null);

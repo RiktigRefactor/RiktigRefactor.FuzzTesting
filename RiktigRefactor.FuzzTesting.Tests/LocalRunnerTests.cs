@@ -122,6 +122,43 @@ public class LocalRunnerTests : IDisposable
         Assert.Equal((LocalVerdict.Unfinished, 2, 1, 1), progress[^1]);
     }
 
+    [Fact]
+    public async Task StopsApplyingInTimeToTestTheResultWithinTheTimeBudget()
+    {
+        var clock = new FakeClock();
+
+        var outcome = await RunWithinAsync(TimeSpan.FromMinutes(60), clock, Sites("one", "two", "three", "four", "five", "six", "seven", "eight"), Takes(clock, minutes: 1));
+
+        Assert.Equal(LocalVerdict.Passed, outcome.Verdict);
+        Assert.Equal(4, outcome.Steps.Count);
+    }
+
+    [Fact]
+    public async Task GivesAVerdictWithoutTheGuiltyStepWhenThereIsNoTimeToFindIt()
+    {
+        var clock = new FakeClock();
+
+        var outcome = await RunWithinAsync(TimeSpan.FromMinutes(40), clock, Sites("breaks", "breaks-too", "breaks-also"), Takes(clock, minutes: 10));
+
+        Assert.Equal(LocalVerdict.Broken, outcome.Verdict);
+        Assert.Null(outcome.Guilty);
+        Assert.NotEmpty(outcome.Steps);
+    }
+
+    Task<LocalOutcome> RunWithinAsync(TimeSpan budget, FakeClock clock, ICandidateSource candidates, ITestCommand tests)
+    {
+        var request = new LocalRequest(this._checkout, $"{this._directory.Path}/work", null, "the tests", TimeSpan.FromMinutes(1), Seed: 1, Count: 10, MaxTries: 100, [], RoundTrip: false, budget);
+        var runner = new LocalRunner(new FakeTool(() => clock.Advance(TimeSpan.FromMinutes(10))), candidates, tests, TextWriter.Null, clock: clock);
+        return runner.RunAsync(request, CancellationToken.None);
+    }
+
+    /// <summary>Tests that each take <paramref name="minutes"/> on <paramref name="clock"/>, and fail when the code says <c>breaks</c>.</summary>
+    static FakeTests Takes(FakeClock clock, int minutes) => new(code =>
+    {
+        clock.Advance(TimeSpan.FromMinutes(minutes));
+        return !code.Contains("breaks", StringComparison.Ordinal);
+    });
+
     static FakeCandidates Sites(params string[] refactorings) => new(refactorings);
 
     Task<LocalOutcome> RunAsync(ICandidateSource candidates, ITestCommand? tests = null, Func<LocalOutcome, Task>? progress = null)
@@ -146,7 +183,7 @@ public class LocalRunnerTests : IDisposable
     }
 
     /// <summary>Applying a refactoring appends its name to <c>code.txt</c>.</summary>
-    class FakeTool : IRefactoringTool
+    class FakeTool(Action? onApply = null) : IRefactoringTool
     {
         public async Task<ToolAttempt> ApplyAsync(string checkout, RefactoringAction action, CancellationToken cancellationToken)
         {
@@ -160,6 +197,7 @@ public class LocalRunnerTests : IDisposable
                 return new ToolAttempt(ToolOutcome.Error, $"fake {action.Refactoring}", "boom");
             }
 
+            onApply?.Invoke();
             await File.AppendAllTextAsync($"{checkout}/code.txt", action.Refactoring + "\n", cancellationToken);
             return new ToolAttempt(ToolOutcome.Applied, $"fake {action.Refactoring}", string.Empty);
         }
@@ -178,6 +216,17 @@ public class LocalRunnerTests : IDisposable
             await File.WriteAllTextAsync(path, changed, cancellationToken);
             return new ToolAttempt(ToolOutcome.Applied, $"fake {action.Refactoring} {name}", string.Empty);
         }
+    }
+
+    class FakeClock : TimeProvider
+    {
+        long _ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => this._ticks;
+
+        public void Advance(TimeSpan time) => this._ticks += time.Ticks;
     }
 
     class FakeTests(Func<string, bool> passes) : ITestCommand
