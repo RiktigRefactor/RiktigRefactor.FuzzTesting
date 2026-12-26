@@ -3,10 +3,11 @@
 /// <summary>
 /// Runs riktig-py's batch mode, which is switched off for users, so <c>riktig-py batch</c> only refuses.
 /// The implementation is still there, and this turns it on in a process of its own.
+/// It checks against the Python that runs it, since most projects of the corpus support several versions; a riktig-py without that option takes this one anyway.
 /// </summary>
 public static class RiktigPyBatch
 {
-    public const string SwitchOnAndRun = "import sys; from riktigrefactor import batch_switch; batch_switch.BATCH_IS_ON = True; from riktigrefactor import cli; sys.exit(cli.main(['batch', *sys.argv[1:]]))";
+    public const string SwitchOnAndRun = "import sys; from riktigrefactor import batch_switch; batch_switch.BATCH_IS_ON = True; from riktigrefactor import cli; sys.exit(cli.main(['batch', *sys.argv[1:], *(['--python', '%d.%d' % sys.version_info[:2]] if 'python' in cli.build_argument_parser().parse_args(['batch', 'x']) else [])]))";
 
     /// <param name="riktigPyPath">The <c>riktig-py</c> of a virtual environment, whose Python is in the same directory.</param>
     /// <param name="arguments">The arguments of <c>riktig-py batch</c>.</param>
