@@ -84,6 +84,7 @@ riktig-fuzz curate --upstream example/project --commit <40-character SHA> --work
    Every refactoring in `riktig-py`'s registry (`riktigrefactor.refactorings`) has places there, unless `RefactoringsNotFuzzed.cs` gives a reason not to try it; an integration test fails otherwise.
    The refactorings take turns, and the same seed and the same files give the same candidates.
 1. Try each candidate alone with `riktig-py`, as a batch of one, and keep the accepted ones, until every refactoring that has candidates has `--count-per-refactoring` accepted candidates or `--max-candidates` have been tried.
+   Batch mode is switched off for users of `riktig-py`, so `riktig-py batch` here means that `riktig-fuzz` turns it on, with the Python beside `riktig-py` in its virtual environment.
    The batch takes one accepted candidate of each refactoring in turn, so places that one refactoring can't fill go to the others.
    Each candidate gets `--candidate-timeout` seconds (default 60); a candidate that runs longer is killed, with its whole process tree, then logged and skipped as if refused.
    Selection as a whole gets `--selection-timeout` seconds (default 1800); when that is up, curation goes on with the candidates accepted so far.
