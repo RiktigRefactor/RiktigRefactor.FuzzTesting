@@ -11,11 +11,11 @@ public class RiktigPyTool(string executablePath, TimeSpan timeLimit) : IRefactor
     {
         var request = JsonSerializer.Serialize(action, CorpusJson.Options);
         var actionsFile = Path.GetTempFileName();
-        var command = $"echo '{request}' > actions.jsonl && riktig-py batch --workspace . actions.jsonl --json --experimental --apply";
+        var command = $"echo '{request}' > actions.jsonl && python -c \"{RiktigPyBatch.SwitchOnAndRun}\" --workspace . actions.jsonl --json --experimental --apply";
         try
         {
             await File.WriteAllTextAsync(actionsFile, request + "\n", cancellationToken);
-            var result = await ProcessRunner.RunAsync(executablePath, ["batch", "--workspace", checkout, actionsFile, "--json", "--experimental", "--apply"], timeLimit: timeLimit, cancellationToken: cancellationToken);
+            var result = await RiktigPyBatch.RunAsync(executablePath, ["--workspace", checkout, actionsFile, "--json", "--experimental", "--apply"], timeLimit, cancellationToken);
             return new ToolAttempt(OutcomeOf(result), command, result.StandardOutput + result.StandardError);
         }
         catch (TimeoutException e)
