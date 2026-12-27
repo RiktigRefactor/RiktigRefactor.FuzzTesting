@@ -1,18 +1,32 @@
 name: Fuzz
 
 # Runs every corpus entry against riktig-py from RiktigRefactor.Python main; see "A run" in docs/design.md.
+# Also uses riktig-py as a user does (_as-a-user.yml). A failure at night opens an issue, or comments on the open one.
 # Needs the CORPUS_TOKEN secret; see "Credentials" in docs/design.md.
 
 on:
   schedule:
     - cron: '41 1 * * *'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - as-a-user/**
+      - .github/workflows/_as-a-user.yml
+      - .github/workflows/fuzz.yml
 
 permissions:
   contents: read
 
 jobs:
+  as-a-user:
+    uses: ./.github/workflows/_as-a-user.yml
+    with:
+      riktig-py-ref: main
+      suite-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
   list-entries:
+    # A pull request that changes how riktig-py is used as a user runs only that.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       entries: ${{ steps.list.outputs.entries }}
@@ -73,3 +87,29 @@ jobs:
           --riktig-py ../RiktigRefactor.Python/.venv/bin/riktig-py
           --riktig-py-commit "$RIKTIG_PY_COMMIT"
           --run-id "$RUN_ID"
+
+  report:
+    needs: [as-a-user, run]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The nightly run of riktig-py fails
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue, or comment on the open one
+        run: |
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --paginate \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "- [\(.name)](\(.html_url))"')
+          text=$(printf 'Failed in [this run](%s):\n\n%s\n' "$RUN" "$failed")
+          issue=$(gh api "repos/$GH_REPO/issues?state=open&per_page=100" --paginate \
+            --jq '.[] | select(.title == env.TITLE) | .number' | head -1)
+          if [ -n "$issue" ]; then
+            gh api "repos/$GH_REPO/issues/$issue/comments" -f body="$text" --jq .html_url
+          else
+            gh api "repos/$GH_REPO/issues" -f title="$TITLE" -f body="$text" --jq .html_url
+          fi
