@@ -291,6 +291,8 @@ def introduce_guard_clause_sites(source):
 
 
 def is_elif(source, statement):
+    if not isinstance(statement, ast.If):
+        return False
     line = source.lines[statement.lineno - 1].encode("utf-8")
     return line.startswith(b"elif", statement.col_offset)
 

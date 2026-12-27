@@ -20,6 +20,18 @@ public class RefactoringSiteFinderTests
         Assert.Equal([11], orders.Select(site => site.Column));
     }
 
+    [Fact]
+    public async Task TakesAVariableWhoseNameStartsWithElifForAStatement()
+    {
+        using var workspace = new TemporaryDirectory();
+        var file = new PythonSourceFile("main.py", "if a:\n    b = 1\nelse:\n    elif_map = 1\nc = 2\n");
+        await File.WriteAllTextAsync(Path.Combine(workspace.Path, file.Path), file.Text, TestContext.Current.CancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(workspace.Path, [file], TestContext.Current.CancellationToken);
+
+        Assert.Contains(sites, site => site.Refactoring == "move-statement-into-branches");
+    }
+
     static async Task<List<(int Column, string Order)>> FindOrdersAsync(string code)
     {
         using var workspace = new TemporaryDirectory();

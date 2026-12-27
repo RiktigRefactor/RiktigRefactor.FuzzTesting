@@ -22,7 +22,7 @@ See [the design](docs/design.md).
 - `riktig-fuzz curate` curates a new entry; see [Curating an entry](docs/design.md#curating-an-entry).
 - `riktig-fuzz run` runs one entry on its fork and gives a verdict; see [A run](docs/design.md#a-run).
 - `riktig-fuzz local` applies random refactorings to a clone of a checkout, and runs the project's tests before and after; see [Local runs](docs/design.md#local-runs).
-- The [Fuzz](.github/workflows/fuzz.yml) workflow, nightly or started by hand, runs every entry with `riktig-py` from RiktigRefactor.Python `main`; it needs the `CORPUS_TOKEN` secret described in [Credentials](docs/design.md#credentials).
+- The [Fuzz](.github/workflows/fuzz.yml) workflow, nightly or started by hand, runs every entry with `riktig-py` from RiktigRefactor.Python `main`, and uses it [as a user does](docs/design.md#as-a-user); it needs the `CORPUS_TOKEN` secret described in [Credentials](docs/design.md#credentials).
 
 ## Building and testing
 

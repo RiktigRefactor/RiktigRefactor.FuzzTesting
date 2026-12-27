@@ -1,0 +1,104 @@
+name: _as-a-user
+
+# Installs riktig-py from a commit of RiktigRefactor.Python, as a user would from npm, and uses it: it follows the
+# tutorial and the katas, and refactors a huge project, whose own tests run before and after.
+# The nightly run (fuzz.yml) uses this, and so does RiktigRefactor.Python before it publishes.
+
+on:
+  workflow_call:
+    inputs:
+      riktig-py-ref:
+        description: The commit or branch of RiktigRefactor.Python
+        required: true
+        type: string
+      suite-ref:
+        description: The commit or branch of this repo that has the steps
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.Python
+          ref: ${{ inputs.riktig-py-ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - run: npm pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: riktig-py-as-a-user
+          path: riktig-py-*.tgz
+
+  tutorial-and-katas:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RIKTIG_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.Tutorial.GildedRose
+          # The steps are compared with the branch solution.
+          fetch-depth: 0
+          path: tutorial
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.Python
+          ref: ${{ inputs.riktig-py-ref }}
+          path: python
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.FuzzTesting
+          ref: ${{ inputs.suite-ref }}
+          path: suite
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          # The version in riktig.toml of the tutorial.
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: riktig-py-as-a-user
+          path: package
+      - name: Follow the tutorial
+        run: python tutorial/scripts/replay.py --package package/riktig-py-*.tgz
+      - run: npm install -g ./package/riktig-py-*.tgz
+        if: ${{ !cancelled() }}
+      - name: Follow the katas
+        if: ${{ !cancelled() }}
+        run: python suite/as-a-user/katas.py python/tests/katas
+
+  huge-project:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RIKTIG_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: RiktigRefactor/RiktigRefactor.FuzzTesting
+          ref: ${{ inputs.suite-ref }}
+          path: suite
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: riktig-py-as-a-user
+          path: package
+      - run: npm install -g ./package/riktig-py-*.tgz
+      - run: python suite/as-a-user/project.py suite/as-a-user/projects/mypy.json

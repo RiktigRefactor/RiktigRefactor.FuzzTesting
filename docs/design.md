@@ -145,6 +145,22 @@ For a CI failure, the link to the refactored run shows the failing jobs.
 
 Finding which action in a failing batch is to blame is done by hand for now, by rerunning with a subset of the actions.
 
+## As a user
+
+The [Fuzz](../.github/workflows/fuzz.yml) workflow also uses `riktig-py` every night as a user does, on no fork ([_as-a-user.yml](../.github/workflows/_as-a-user.yml), with the scripts in [as-a-user](../as-a-user)):
+
+1. It makes the npm package from RiktigRefactor.Python `main`, and installs that.
+1. It follows the [Gilded Rose tutorial](https://github.com/RiktigRefactor/RiktigRefactor.Tutorial.GildedRose), and compares the code after every step with the tutorial's.
+1. It follows the katas of RiktigRefactor.Python through the MCP server, and runs each program after every step.
+1. It applies a fixed list of refactorings to a huge project, one after the other, and runs the project's own tests before and after.
+   `as-a-user/projects/mypy.json` has the commit, the commands and the requests for mypy, which has about 190,000 lines.
+   Every request was accepted when it was chosen, so a refusal fails the run too.
+
+When a nightly run fails, whichever part it was, the job `report` opens an issue, or comments on the open one.
+
+RiktigRefactor.Python runs the same workflow on the commit that it is about to publish, and publishes only when it passes.
+A pull request that changes this part runs it with the `main` of RiktigRefactor.Python.
+
 ## Local runs
 
 `riktig-fuzz local` tests a checkout where it is, with no fork, token or GitHub Actions:
@@ -236,6 +252,6 @@ To create it:
 ## Later
 
 - Corpus entries for languages other than Python.
-- Triggering runs from tool commits or releases.
+- Triggering runs of the corpus from tool commits or releases.
 - Finding the guilty action in a failing batch automatically, by bisecting.
 - Minimizing a failure into a spec test case.
