@@ -37,6 +37,14 @@ public class FreshNameGenerator(Random random, IEnumerable<string> namesInUse)
         return name;
     }
 
+    /// <summary>A new line comment, on one line or two, to exercise the layout of the further lines.</summary>
+    /// <param name="delimiter">What starts a line comment in the language.</param>
+    public string NewComment(string delimiter)
+    {
+        var lines = Enumerable.Range(0, random.Next(1, 3)).Select(_ => $"{delimiter} {NewNameFor("value").Replace('_', ' ')}");
+        return string.Join('\n', lines);
+    }
+
     static CaseStyle CaseStyleOf(string name)
     {
         if (name.Any(char.IsLetter) && !name.Any(char.IsLower))

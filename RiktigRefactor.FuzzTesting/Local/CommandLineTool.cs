@@ -22,7 +22,7 @@ public partial class CommandLineTool(string name, string executablePath, IReadOn
     {
         var flags = await FlagsAsync(action.Refactoring, cancellationToken);
         var arguments = ToolArguments.For(workspace, action, flags);
-        var command = $"{name} {string.Join(' ', arguments)}";
+        var command = $"{name} {string.Join(' ', arguments.Select(Quoted))}";
         try
         {
             if (skippedWarnings is { Count: > 0 })
@@ -42,6 +42,9 @@ public partial class CommandLineTool(string name, string executablePath, IReadOn
             return new ToolAttempt(ToolOutcome.TimedOut, command, e.Message);
         }
     }
+
+    /// <summary>A comment has spaces, and can have line breaks.</summary>
+    static string Quoted(string argument) => argument.Any(char.IsWhiteSpace) ? $"'{argument}'" : argument;
 
     /// <summary>Exit code 1 also means a usage error, so a refusal must say that it is one.</summary>
     static ToolOutcome OutcomeOf(ProcessResult result)

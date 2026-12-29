@@ -4,13 +4,15 @@ Usage: python find_refactoring_sites.py <workspace> <file listing one relative p
 
 The places are only likely ones: riktig-py decides. Rename and Extract Non-capturing Lambda / IIFE are picked elsewhere.
 Every other refactoring of riktig-py needs places here, or a reason in RefactoringsNotFuzzed.cs; a test checks.
-A name option that is null is for the caller to fill in with a fresh name.
+A name or comment option that is null is for the caller to fill in with a fresh one.
 """
 
 import ast
+import io
 import json
 import re
 import sys
+import tokenize
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -20,11 +22,14 @@ SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Lambda)
 LOOPS = (ast.For, ast.AsyncFor, ast.While)
 JUMPS = (ast.Return, ast.Raise, ast.Break, ast.Continue)
 EXPRESSIONS_WORTH_NAMING = (ast.Attribute, ast.BinOp, ast.Call, ast.Compare, ast.Subscript, ast.UnaryOp)
+# The commonest comments that a tool or Python reads; each is a comment of its own. riktig-py knows more.
+COMMENT_READ_BY_A_TOOL = re.compile(r"^#!|#\s*(?:noqa|type:|pragma|pylint:|flake8:|ruff:|mypy:|pyright:|fmt:|isort:|nosec)|-\*-", re.IGNORECASE)
 
 
 class SourceFile:
     def __init__(self, path, text):
         self.path = path
+        self.text = text
         self.lines = re.split(r"\r\n|\r|\n", text)
         self.tree = ast.parse(text)
 
@@ -499,6 +504,122 @@ def move_static_member_sites(source, classes_of_other_modules):
                 yield source.at_cursor("move-static-member", position, {"target": qualified_name, "allowImportChanges": True})
 
 
+def comment_sites(source):
+    """Change Comment and Remove Comment: each whole comment.
+
+    That is a comment after code, or all those on consecutive lines that start in the same column, where only the first may have code before it.
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source.text).readline))
+    except (SyntaxError, tokenize.TokenError) as error:
+        print(f"Skipping the comments of {source.path}: {error}", file=sys.stderr)
+        return
+    comments = []
+    last_key = None
+    for token in tokens:
+        if token.type != tokenize.COMMENT:
+            continue
+        line, column = token.start
+        text = token.string.rstrip()
+        start = {"line": line, "column": column + 1}
+        end = {"line": line, "column": column + len(text) + 1}
+        if COMMENT_READ_BY_A_TOOL.search(text):
+            comments.append([start, end])
+            last_key = None
+            continue
+        kind = (column, text.startswith("#:"))
+        if last_key == (line - 1, kind) and not token.line[:column].strip():
+            comments[-1][1] = end
+        else:
+            comments.append([start, end])
+        last_key = (line, kind)
+    for start, end in comments:
+        yield source.site("change-comment", start, end, {"newText": None})
+        yield source.site("remove-comment", start, end, None)
+
+
+def add_type_annotation_sites(source):
+    """Everything without a type, with the quoted builtin that change_type_annotation_sites also uses."""
+    options = {"type": '"object"'}
+    for node in ast.walk(source.tree):
+        if isinstance(node, FUNCTIONS):
+            if node.returns is None:
+                yield source.at_cursor("add-type-annotation", source.name_of_definition(node), options)
+            for parameter in parameters_of(node):
+                if parameter.annotation is None and parameter.arg not in ("self", "cls"):
+                    yield source.at_cursor("add-type-annotation", source.start_of(parameter), options)
+        elif isinstance(node, ast.stmt) and single_name_target(node) is not None:
+            yield source.at_cursor("add-type-annotation", source.start_of(node.targets[0]), options)
+
+
+def else_if_sites(source):
+    """Collapse Else-If, at each if that is alone in an else clause, and Expand Else-If, at each elif."""
+    for node in ast.walk(source.tree):
+        if not isinstance(node, ast.If) or len(node.orelse) != 1 or not isinstance(node.orelse[0], ast.If):
+            continue
+        inner = node.orelse[0]
+        refactoring = "expand-else-if" if is_elif(source, inner) else "collapse-else-if"
+        yield source.at_cursor(refactoring, source.start_of(inner))
+
+
+def empty_conditional_sites(source):
+    """
+    Introduce Empty Conditional, before each statement of a function, on each of its parameters,
+    and Remove Empty Conditional, at each if and elif whose body is only `pass`.
+    """
+    for node in ast.walk(source.tree):
+        if isinstance(node, ast.If) and all(isinstance(statement, ast.Pass) for statement in node.body):
+            yield source.at_cursor("remove-empty-conditional", source.start_of(node))
+        if isinstance(node, FUNCTIONS):
+            names = [parameter.arg for parameter in parameters_of(node) if parameter.arg not in ("self", "cls")]
+            for statement in statements_outside_nested_scopes(node):
+                for name in names:
+                    options = {"condition": f"{name} is None"}
+                    yield source.at_cursor("introduce-empty-conditional", source.start_of(statement), options)
+
+
+def introduce_parameter_sites(source):
+    """Literals in module-level functions."""
+    for function in module_functions(source):
+        for statement in function.body:
+            for node in walk_outside_format_strings(statement):
+                if isinstance(node, ast.Constant) and not isinstance(statement, ast.Expr):
+                    yield source.over("introduce-parameter", node, {"newName": None})
+
+
+def remove_unused_returned_value_sites(source):
+    """Each value of each returned tuple."""
+    for node in ast.walk(source.tree):
+        if isinstance(node, ast.Return) and isinstance(node.value, ast.Tuple):
+            for value in node.value.elts:
+                yield source.at_cursor("remove-unused-returned-value", source.start_of(value))
+
+
+def conditions_in(condition):
+    """The condition, and the operands of its `and`, `or`, and `not`."""
+    yield condition
+    if isinstance(condition, ast.BoolOp):
+        for value in condition.values:
+            yield from conditions_in(value)
+    elif isinstance(condition, ast.UnaryOp) and isinstance(condition.op, ast.Not):
+        yield from conditions_in(condition.operand)
+
+
+def replace_condition_with_known_value_sites(source):
+    """Each condition inside an if statement that uses a name of that statement's condition."""
+    for outer in ast.walk(source.tree):
+        if not isinstance(outer, ast.If):
+            continue
+        decided = {node.id for node in ast.walk(outer.test) if isinstance(node, ast.Name)}
+        for statement in [*outer.body, *outer.orelse]:
+            for inner in ast.walk(statement):
+                if not isinstance(inner, ast.If):
+                    continue
+                for condition in conditions_in(inner.test):
+                    if any(isinstance(node, ast.Name) and node.id in decided for node in ast.walk(condition)):
+                        yield source.over("replace-condition-with-known-value", condition, {})
+
+
 def read_sources(workspace, paths):
     for path in paths:
         try:
@@ -546,6 +667,13 @@ def find_sites(sources):
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
         yield from move_static_member_sites(source, classes_of_other_modules)
+        yield from comment_sites(source)
+        yield from add_type_annotation_sites(source)
+        yield from else_if_sites(source)
+        yield from empty_conditional_sites(source)
+        yield from introduce_parameter_sites(source)
+        yield from remove_unused_returned_value_sites(source)
+        yield from replace_condition_with_known_value_sites(source)
 
 
 def main():

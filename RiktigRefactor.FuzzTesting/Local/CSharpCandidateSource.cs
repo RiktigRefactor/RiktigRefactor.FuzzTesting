@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -11,7 +12,7 @@ namespace RiktigRefactor.FuzzTesting.Local;
 
 /// <summary>Finds candidates by the syntax of the tracked C# files; the tool decides which of them it accepts.</summary>
 /// <param name="workspace">What riktig-cs loads; files outside it are not offered.</param>
-public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
+public partial class CSharpCandidateSource(string workspace = ".") : ICandidateSource
 {
     const int MaxStatementsPerExtraction = 3;
 
@@ -54,6 +55,8 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
             {
                 file.Add(node, projectTargets);
             }
+
+            file.AddComments(tree.GetRoot());
         }
 
         return sites;
@@ -62,6 +65,10 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
     static bool IsGenerated(string path) => path.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)
         || path.Split('/').Any(part => part is "obj" or "bin");
+
+    /// <summary>The commonest comments that a tool or the compiler reads; each is a comment of its own. riktig-cs knows more.</summary>
+    [GeneratedRegex("NOSONAR|ReSharper|noinspection|csharpier-|clang-format|begin-snippet|end-snippet|auto-?generated", RegexOptions.IgnoreCase)]
+    private static partial Regex CommentReadByAToolPattern();
 
     static string QualifiedName(TypeDeclarationSyntax type) => string.Join('.', type.AncestorsAndSelf()
         .Select(node => node switch
@@ -111,6 +118,63 @@ public class CSharpCandidateSource(string workspace = ".") : ICandidateSource
                     break;
             }
         }
+
+        /// <summary>
+        /// Each whole comment: a block comment, or all <c>//</c> comments, or all <c>///</c> comments, on consecutive lines that start in the same column,
+        /// where only the first may have code before it.
+        /// </summary>
+        public void AddComments(SyntaxNode root)
+        {
+            var comments = new List<(TextSpan Span, SyntaxKind Kind)>();
+            foreach (var trivia in root.DescendantTrivia())
+            {
+                if (!IsComment(trivia))
+                {
+                    continue;
+                }
+
+                // The span of a documentation comment leaves out its first ///, and its full span ends with a line break.
+                var span = new TextSpan(trivia.FullSpan.Start, trivia.ToFullString().TrimEnd().Length);
+                if (comments.Count > 0 && ContinuesRun(comments[^1], span, trivia.Kind()))
+                {
+                    comments[^1] = (TextSpan.FromBounds(comments[^1].Span.Start, span.End), trivia.Kind());
+                }
+                else
+                {
+                    comments.Add((span, trivia.Kind()));
+                }
+            }
+
+            foreach (var (span, kind) in comments)
+            {
+                Over("change-comment", span, new JsonObject { ["newText"] = NewComment(kind) });
+                Over("remove-comment", span);
+            }
+        }
+
+        static bool IsComment(SyntaxTrivia trivia) => trivia.Kind() is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia
+            or SyntaxKind.SingleLineDocumentationCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia;
+
+        bool ContinuesRun((TextSpan Span, SyntaxKind Kind) run, TextSpan next, SyntaxKind kind)
+        {
+            var last = text.Lines.GetLinePosition(run.Span.End);
+            var start = text.Lines.GetLinePosition(next.Start);
+            return kind == run.Kind && kind is SyntaxKind.SingleLineCommentTrivia or SyntaxKind.SingleLineDocumentationCommentTrivia
+                && start.Line == last.Line + 1
+                && start.Character == text.Lines.GetLinePosition(run.Span.Start).Character
+                && string.IsNullOrWhiteSpace(text.ToString(TextSpan.FromBounds(text.Lines[start.Line].Start, next.Start)))
+                && !IsReadByATool(run.Span) && !IsReadByATool(next);
+        }
+
+        bool IsReadByATool(TextSpan comment) => CommentReadByAToolPattern().IsMatch(text.ToString(comment));
+
+        string NewComment(SyntaxKind kind) => kind switch
+        {
+            SyntaxKind.SingleLineDocumentationCommentTrivia => $"/// <summary>{names.NewNameFor("Value")}</summary>",
+            SyntaxKind.MultiLineCommentTrivia => $"/* {names.NewNameFor("Value")} */",
+            SyntaxKind.MultiLineDocumentationCommentTrivia => $"/** <summary>{names.NewNameFor("Value")}</summary> */",
+            _ => names.NewComment("//"),
+        };
 
         static bool IsStatic(SyntaxTokenList modifiers) => modifiers.Any(SyntaxKind.StaticKeyword) || modifiers.Any(SyntaxKind.ConstKeyword);
 
