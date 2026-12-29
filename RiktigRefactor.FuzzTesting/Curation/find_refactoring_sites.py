@@ -444,6 +444,20 @@ def move_to_module_sites(source, workspace_modules):
             yield source.at_cursor("move-to-module", source.name_of_definition(function), {"target": target})
 
 
+def change_type_annotation_sites(source):
+    """Everything with a type. A quoted builtin is a type that the tool always knows, and that Python never evaluates."""
+    for node in ast.walk(source.tree):
+        if isinstance(node, FUNCTIONS) and node.returns is not None:
+            position = source.name_of_definition(node)
+        elif isinstance(node, ast.arg) and node.annotation is not None:
+            position = source.start_of(node)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            position = source.start_of(node.target)
+        else:
+            continue
+        yield source.at_cursor("change-type-annotation", position, {"type": '"object"'})
+
+
 def top_level_classes(source):
     return [node for node in source.tree.body if isinstance(node, ast.ClassDef)]
 
@@ -528,6 +542,7 @@ def find_sites(sources):
         yield from replace_duplicate_function_sites(source)
         yield from extract_object_from_arguments_sites(source)
         yield from reorder_parameters_sites(source)
+        yield from change_type_annotation_sites(source)
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
         yield from move_static_member_sites(source, classes_of_other_modules)
