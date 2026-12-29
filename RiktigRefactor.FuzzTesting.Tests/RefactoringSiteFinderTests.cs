@@ -32,6 +32,19 @@ public class RefactoringSiteFinderTests
         Assert.Contains(sites, site => site.Refactoring == "move-statement-into-branches");
     }
 
+    [Fact]
+    public async Task ChangesOnlyTheTypesThatAreThere()
+    {
+        using var workspace = new TemporaryDirectory();
+        var file = new PythonSourceFile("main.py", "def f(a, b: int) -> int:\n    c: int = 1\n    d = 2\n");
+        await File.WriteAllTextAsync(Path.Combine(workspace.Path, file.Path), file.Text, TestContext.Current.CancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(workspace.Path, [file], TestContext.Current.CancellationToken);
+
+        var places = sites.Where(site => site.Refactoring == "change-type-annotation").Select(site => (site.Location.Start.Line, site.Location.Start.Column));
+        Assert.Equal([(1, 5), (1, 10), (2, 5)], places.Order());
+    }
+
     static async Task<List<(int Column, string Order)>> FindOrdersAsync(string code)
     {
         using var workspace = new TemporaryDirectory();

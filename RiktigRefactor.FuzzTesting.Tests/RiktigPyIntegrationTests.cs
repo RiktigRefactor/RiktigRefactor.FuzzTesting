@@ -129,6 +129,10 @@ public class RiktigPyIntegrationTests : IDisposable
                 return number * units.SCALE
 
 
+            def rounded(number: float) -> int:
+                return round(number)
+
+
             class Settings:
                 RATE = 2
 
@@ -241,6 +245,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 order_total,
                 parity_name,
                 perimeter,
+                rounded,
                 scaled,
                 shout,
                 sign,
@@ -268,6 +273,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert order_total() == 6
                 assert half_area(2, 3) == 3
                 assert scaled(4) == 4
+                assert rounded(1.6) == 2
                 assert doubled_count() == 5
                 assert sum_of_successors(1, 2) == 5
                 assert unit_name() == "meter"
