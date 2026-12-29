@@ -14,8 +14,10 @@ public class RiktigPyIntegrationTests : IDisposable
             import units
 
 
+            # Words and greetings,
+            # as loud as they get.
             def shout(word):
-                return word.upper()
+                return word.upper()  # the word, in capitals
 
 
             def greet(greeting, name):

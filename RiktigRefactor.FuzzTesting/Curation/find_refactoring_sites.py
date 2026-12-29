@@ -4,13 +4,15 @@ Usage: python find_refactoring_sites.py <workspace> <file listing one relative p
 
 The places are only likely ones: riktig-py decides. Rename and Extract Non-capturing Lambda / IIFE are picked elsewhere.
 Every other refactoring of riktig-py needs places here, or a reason in RefactoringsNotFuzzed.cs; a test checks.
-A name option that is null is for the caller to fill in with a fresh name.
+A name or comment option that is null is for the caller to fill in with a fresh one.
 """
 
 import ast
+import io
 import json
 import re
 import sys
+import tokenize
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -20,11 +22,14 @@ SCOPES = (*FUNCTIONS, ast.ClassDef, ast.Lambda)
 LOOPS = (ast.For, ast.AsyncFor, ast.While)
 JUMPS = (ast.Return, ast.Raise, ast.Break, ast.Continue)
 EXPRESSIONS_WORTH_NAMING = (ast.Attribute, ast.BinOp, ast.Call, ast.Compare, ast.Subscript, ast.UnaryOp)
+# The commonest comments that a tool or Python reads; each is a comment of its own. riktig-py knows more.
+COMMENT_READ_BY_A_TOOL = re.compile(r"^#!|#\s*(?:noqa|type:|pragma|pylint:|flake8:|ruff:|mypy:|pyright:|fmt:|isort:|nosec)|-\*-", re.IGNORECASE)
 
 
 class SourceFile:
     def __init__(self, path, text):
         self.path = path
+        self.text = text
         self.lines = re.split(r"\r\n|\r|\n", text)
         self.tree = ast.parse(text)
 
@@ -499,6 +504,40 @@ def move_static_member_sites(source, classes_of_other_modules):
                 yield source.at_cursor("move-static-member", position, {"target": qualified_name, "allowImportChanges": True})
 
 
+def comment_sites(source):
+    """Change Comment and Remove Comment: each whole comment.
+
+    That is a comment after code, or all those on consecutive lines that start in the same column, where only the first may have code before it.
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source.text).readline))
+    except (SyntaxError, tokenize.TokenError) as error:
+        print(f"Skipping the comments of {source.path}: {error}", file=sys.stderr)
+        return
+    comments = []
+    last_key = None
+    for token in tokens:
+        if token.type != tokenize.COMMENT:
+            continue
+        line, column = token.start
+        text = token.string.rstrip()
+        start = {"line": line, "column": column + 1}
+        end = {"line": line, "column": column + len(text) + 1}
+        if COMMENT_READ_BY_A_TOOL.search(text):
+            comments.append([start, end])
+            last_key = None
+            continue
+        kind = (column, text.startswith("#:"))
+        if last_key == (line - 1, kind) and not token.line[:column].strip():
+            comments[-1][1] = end
+        else:
+            comments.append([start, end])
+        last_key = (line, kind)
+    for start, end in comments:
+        yield source.site("change-comment", start, end, {"newText": None})
+        yield source.site("remove-comment", start, end, None)
+
+
 def read_sources(workspace, paths):
     for path in paths:
         try:
@@ -546,6 +585,7 @@ def find_sites(sources):
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
         yield from move_static_member_sites(source, classes_of_other_modules)
+        yield from comment_sites(source)
 
 
 def main():

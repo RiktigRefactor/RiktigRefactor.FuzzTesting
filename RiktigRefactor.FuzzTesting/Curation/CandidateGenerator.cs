@@ -127,7 +127,7 @@ public class CandidateGenerator
         return WithFreshNames(site);
     }
 
-    /// <summary>The site with each name option that it leaves null filled in.</summary>
+    /// <summary>The site with each name or comment option that it leaves null filled in.</summary>
     RefactoringAction WithFreshNames(RefactoringAction site)
     {
         var options = site.Options.DeepClone().AsObject();
@@ -140,6 +140,11 @@ public class CandidateGenerator
         if (options.ContainsKey("typeName"))
         {
             options["typeName"] = this._freshNames.NewNameFor("Value");
+        }
+
+        if (options.ContainsKey("newText"))
+        {
+            options["newText"] = this._freshNames.NewComment("#");
         }
 
         return site with { Options = options };

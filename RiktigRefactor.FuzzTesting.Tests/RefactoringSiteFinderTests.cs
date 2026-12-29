@@ -45,6 +45,26 @@ public class RefactoringSiteFinderTests
         Assert.Equal([(1, 5), (1, 10), (2, 5)], places.Order());
     }
 
+    [Fact]
+    public async Task SelectsEachWholeCommentToRemove()
+    {
+        using var workspace = new TemporaryDirectory();
+        var file = new PythonSourceFile("main.py", """
+            # get the rows
+            # and sort them
+            rows = 1  # the rows
+            done = 2  # whether they are
+            # noqa
+            # done
+            """);
+        await File.WriteAllTextAsync(Path.Combine(workspace.Path, file.Path), file.Text, TestContext.Current.CancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(workspace.Path, [file], TestContext.Current.CancellationToken);
+
+        var comments = sites.Where(site => site.Refactoring == "remove-comment").Select(site => $"{site.Location.Start.Line}:{site.Location.Start.Column}-{site.Location.End.Line}:{site.Location.End.Column}");
+        Assert.Equal(["1:1-2:16", "3:11-3:21", "4:11-4:29", "5:1-5:7", "6:1-6:7"], comments);
+    }
+
     static async Task<List<(int Column, string Order)>> FindOrdersAsync(string code)
     {
         using var workspace = new TemporaryDirectory();

@@ -28,6 +28,38 @@ public class CSharpCandidateSourceTests
         static class Sums;
         """;
 
+    const string Commented = """
+        /// <summary>Totals.</summary>
+        /// <remarks>Rounded.</remarks>
+        class Totals
+        {
+            // get the rows
+            // and sort them
+            int rows; // the rows
+            int sorted; // whether they are
+            // NOSONAR
+            // done
+        }
+        """;
+
+    [Fact]
+    public void SelectsEachWholeCommentToRemove()
+    {
+        var comments = CSharpCandidateSource.Find([("Totals.cs", Commented)], seed: 1).Where(site => site.Refactoring == "remove-comment");
+
+        Assert.Equal(
+            ["1:1-2:32", "5:5-6:21", "7:15-7:26", "8:17-8:36", "9:5-9:15", "10:5-10:12"],
+            comments.Select(site => $"{site.Location.Start.Line}:{site.Location.Start.Column}-{site.Location.End.Line}:{site.Location.End.Column}"));
+    }
+
+    [Fact]
+    public void ChangesADocumentationCommentToAnotherOne()
+    {
+        var change = CSharpCandidateSource.Find([("Totals.cs", Commented)], seed: 1).First(site => site.Refactoring == "change-comment");
+
+        Assert.StartsWith("/// <summary>", (string)change.Options["newText"]!, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FindsAPlaceToMakeAMethodStaticAtItsName()
     {
