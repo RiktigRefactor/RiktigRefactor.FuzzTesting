@@ -219,6 +219,34 @@ public class RiktigPyIntegrationTests : IDisposable
                 return name
 
 
+            def shipping(kind):
+                if kind is None:
+                    price = 5
+                    if kind is None:
+                        price += 1
+                else:
+                    if kind == "air":
+                        price = 9
+                    elif kind == "sea":
+                        price = 7
+                    else:
+                        price = 8
+                if kind is None:
+                    pass
+                return price
+
+
+            def extremes(first, second):
+                label = "highest"
+                high = max(first, second)
+                return label, high
+
+
+            def highest(first, second):
+                label, high = extremes(first, second)
+                return high
+
+
             def doubled_count():
                 return Doubler.double(Counter().advance()) + Doubler().triple(1)
             """),
@@ -239,6 +267,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 doubled_count,
                 countdown,
                 half_area,
+                highest,
                 is_digit,
                 is_teen,
                 log_parity,
@@ -249,6 +278,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 perimeter,
                 rounded,
                 scaled,
+                shipping,
                 shout,
                 sign,
                 sum_of_successors,
@@ -284,6 +314,8 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert log_parity(3, log_parity(2, [])) == ["even", "odd"]
                 assert parity_name(1) == "odd number" and parity_name(2) == "even number"
                 assert [love_or_fifteen(points) for points in (0, 1, 2)] == ["Love", "Fifteen", "other"]
+                assert [shipping(kind) for kind in (None, "air", "sea", "parcel")] == [6, 9, 7, 8]
+                assert highest(1, 2) == 2
 
 
             check()
