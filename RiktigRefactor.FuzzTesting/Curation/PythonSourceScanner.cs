@@ -20,10 +20,11 @@ public class PythonSourceScanner
     /// <summary>Soft keywords, which are keywords only at the start of a statement.</summary>
     static readonly HashSet<string> StatementSoftKeywords = ["match", "case", "type"];
 
-    static readonly HashSet<string> StringPrefixes = new(StringComparer.OrdinalIgnoreCase)
-    {
+    static readonly HashSet<string> StringPrefixes =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "r", "u", "b", "f", "t", "br", "rb", "fr", "rf", "tr", "rt",
-    };
+    ];
 
     readonly string _source;
     readonly List<PythonIdentifier> _identifiers = [];

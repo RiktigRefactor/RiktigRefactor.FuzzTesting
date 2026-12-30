@@ -21,7 +21,7 @@ public class CandidateGenerator
     readonly List<(string File, IReadOnlyList<PythonStatement> Statements, int Index)> _extractionStarts = [];
     readonly FreshNameGenerator _freshNames;
 
-    readonly SortedDictionary<string, List<RefactoringAction>> _sitesByRefactoring = new(StringComparer.Ordinal);
+    readonly SortedDictionary<string, List<RefactoringAction>> _sitesByRefactoring = [with(StringComparer.Ordinal)];
 
     public CandidateGenerator(IEnumerable<PythonSourceFile> files, int seed, IEnumerable<RefactoringAction>? sites = null)
     {

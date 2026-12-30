@@ -13,7 +13,7 @@ public static class WorkspaceFiles
     public static bool IsInWorkspace(string relativePath)
     {
         var directories = relativePath.Split('/')[..^1];
-        return !directories.Any(directory => directory.StartsWith('.') || ExcludedDirectories.Contains(directory));
+        return !directories.Any(directory => directory.StartsWith('.', StringComparison.Ordinal) || ExcludedDirectories.Contains(directory));
     }
 
     /// <summary>Reads the tracked Python files that riktig-py sees.</summary>

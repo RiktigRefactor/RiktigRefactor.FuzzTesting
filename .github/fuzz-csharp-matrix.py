@@ -17,9 +17,9 @@ CORE = [
             "dotnet test GuardClauses.slnx -p:TreatWarningsAsErrors=false"),
     project("MediatR", "jbogard/MediatR", "1fad4c7a35c8dd4e733a0f8d43e28eddc1aa5f5b", "MediatR.slnx",
             "dotnet test MediatR.slnx -p:TreatWarningsAsErrors=false"),
-    # Its net462 tests run on Windows only: every target framework is built, and net10.0 is tested.
+    # Its net462 tests run on Windows only: every target framework is built, and net11.0 is tested.
     project("Stateless", "dotnet-state-machine/stateless", "11960687bb4124baf6cde0b7ea589d9c0abbb85d", "Stateless.sln",
-            build_then("Stateless.sln", "dotnet test Stateless.sln --no-build -f net10.0 -p:TreatWarningsAsErrors=false")),
+            build_then("Stateless.sln", "dotnet test Stateless.sln --no-build -f net11.0 -p:TreatWarningsAsErrors=false")),
     project("Scrutor", "khellang/Scrutor", "7f315dab5b0f7134a6be58941db1da8c904507e2", "Scrutor.sln",
             build_then("Scrutor.sln", "dotnet run --project test/Scrutor.Tests --no-build")),
     project("DiffPlex", "mmanela/diffplex", "4ae5a4e53849f39e2c0c6aadc9965c3d57a808cb", "Facts.DiffPlex/Facts.DiffPlex.csproj",

@@ -358,7 +358,7 @@ public partial class LocalRunner(IRefactoringTool tool, ICandidateSource candida
 
         public List<RoundTripResult> RoundTrips { get; } = [];
 
-        public SortedDictionary<string, int> Refusals { get; } = new(StringComparer.Ordinal);
+        public SortedDictionary<string, int> Refusals { get; } = [with(StringComparer.Ordinal)];
 
         public void CountRefusal(string refactoring, string output)
         {
