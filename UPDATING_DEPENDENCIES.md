@@ -5,7 +5,7 @@ Dependabot updates the NuGet packages, the .NET tool in `.config/dotnet-tools.js
 These are updated by hand:
 
 - The tools in `.mise.toml`: change the version, run `mise lock <tool>`, and commit both files.
-  Keep the .NET SDK there in step with `global.json`.
+  The .NET SDK is not there: Mise installs the one in `global.json`.
 
 `fuzz.yml` takes the newest Python 3 and RiktigRefactor.Python `main`.
 
