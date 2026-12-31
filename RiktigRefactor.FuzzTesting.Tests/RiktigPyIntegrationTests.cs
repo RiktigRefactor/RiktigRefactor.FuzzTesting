@@ -135,6 +135,16 @@ public class RiktigPyIntegrationTests : IDisposable
                 return round(number)
 
 
+            class Shape:
+                def kind(self):
+                    return "shape"
+
+
+            class Circle(Shape):
+                def kind(self):
+                    return "circle"
+
+
             class Settings:
                 RATE = 2
 
@@ -260,6 +270,7 @@ public class RiktigPyIntegrationTests : IDisposable
         new("main.py", """
             from shapes import (
                 Box,
+                Circle,
                 Rectangle,
                 area,
                 clamp,
@@ -299,6 +310,7 @@ public class RiktigPyIntegrationTests : IDisposable
                 assert count_up() == 3
                 assert twice(4) == 8
                 assert Box().wider() == 2
+                assert Circle().kind() == "circle"
                 assert clamp(12) == 10 and clamp(3) == 3
                 assert list(countdown(2)) == ["go", 2, 1]
                 assert nine() == 9

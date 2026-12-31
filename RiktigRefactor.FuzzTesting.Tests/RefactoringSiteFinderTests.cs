@@ -33,6 +33,29 @@ public class RefactoringSiteFinderTests
     }
 
     [Fact]
+    public async Task MarksMethodsThatMayOverrideAndTheirClasses()
+    {
+        using var workspace = new TemporaryDirectory();
+        var file = new PythonSourceFile("main.py", """
+            class Price:
+                def __repr__(self): pass
+                def total(self): pass
+
+            class Rounded(Price):
+                def __init__(self): pass
+                def total(self): pass
+                @override
+                def tax(self): pass
+            """);
+        await File.WriteAllTextAsync(Path.Combine(workspace.Path, file.Path), file.Text, TestContext.Current.CancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(workspace.Path, [file], TestContext.Current.CancellationToken);
+
+        var places = sites.Where(site => site.Refactoring == "add-override-marker").Select(site => $"{site.Location.Start.Line}:{site.Location.Start.Column}");
+        Assert.Equal(["2:9", "1:7", "7:9", "5:7"], places);
+    }
+
+    [Fact]
     public async Task ChangesOnlyTheTypesThatAreThere()
     {
         using var workspace = new TemporaryDirectory();

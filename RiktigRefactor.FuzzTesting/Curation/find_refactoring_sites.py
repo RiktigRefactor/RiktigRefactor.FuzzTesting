@@ -44,10 +44,11 @@ class SourceFile:
     def end_of(self, node):
         return self.position(node.end_lineno, node.end_col_offset)
 
-    def name_of_definition(self, function):
-        line = self.lines[function.lineno - 1].encode("utf-8")
-        after_def = line.index(b"def", function.col_offset) + len(b"def")
-        return self.position(function.lineno, line.index(function.name.encode("utf-8"), after_def))
+    def name_of_definition(self, definition):
+        line = self.lines[definition.lineno - 1].encode("utf-8")
+        keyword = b"class" if isinstance(definition, ast.ClassDef) else b"def"
+        after_keyword = line.index(keyword, definition.col_offset) + len(keyword)
+        return self.position(definition.lineno, line.index(definition.name.encode("utf-8"), after_keyword))
 
     def at_cursor(self, refactoring, position, options=None):
         return self.site(refactoring, position, position, options)
@@ -484,6 +485,34 @@ def is_plain_staticmethod(member):
     )
 
 
+def may_override(class_node, method):
+    """Whether a base class, which is `object` when none is written, may have the method."""
+    if method.name in ("__init__", "__new__"):
+        return False
+    return bool(class_node.bases) or (method.name.startswith("__") and method.name.endswith("__"))
+
+
+def has_override_marker(method):
+    names = [getattr(decorator, "attr", getattr(decorator, "id", None)) for decorator in method.decorator_list]
+    return "override" in names
+
+
+def add_override_marker_sites(source):
+    """Methods without the marker that may override one of a base class, and each class that has such a method."""
+    for class_node in ast.walk(source.tree):
+        if not isinstance(class_node, ast.ClassDef):
+            continue
+        methods = [
+            member
+            for member in class_node.body
+            if isinstance(member, FUNCTIONS) and may_override(class_node, member) and not has_override_marker(member)
+        ]
+        for method in methods:
+            yield source.at_cursor("add-override-marker", source.name_of_definition(method))
+        if methods:
+            yield source.at_cursor("add-override-marker", source.name_of_definition(class_node))
+
+
 def move_static_member_sites(source, classes_of_other_modules):
     """
     Static methods and literal class attributes, to each module-level class of the file defined before their class,
@@ -666,6 +695,7 @@ def find_sites(sources):
         yield from change_type_annotation_sites(source)
         yield from move_to_module_sites(source, workspace_modules)
         yield from make_method_static_sites(source)
+        yield from add_override_marker_sites(source)
         yield from move_static_member_sites(source, classes_of_other_modules)
         yield from comment_sites(source)
         yield from add_type_annotation_sites(source)
