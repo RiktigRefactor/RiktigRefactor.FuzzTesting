@@ -1,0 +1,42 @@
+name: riktig-fuzz
+
+# Trimmed from Mesa's "build" workflow: tests and doctests only.
+# The coverage (which needs a secret) and examples (which clones another repository) jobs, and the Windows,
+# macOS, 3.13, 3.15 and pre-release matrix legs are left out.
+# tests/examples/test_examples_viz.py is ignored, because it needs a browser that Playwright downloads.
+# Warnings are not errors, because a refactoring may rightly add one.
+# Mesa has no lock file, so UV_EXCLUDE_NEWER keeps the dependencies those of the day it was curated.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+env:
+  UV_EXCLUDE_NEWER: "2026-12-30T00:00:00Z"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python-version }}
+    - run: python -m pip install uv
+    - run: uv pip install --system -e '.[dev]'
+    - run: python -m pytest tests --ignore=tests/examples/test_examples_viz.py
+
+  doctest:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.14"
+    - run: python -m pip install uv
+    - run: uv pip install --system -e '.[dev]'
+    - run: python -m pytest --doctest-modules mesa --ignore=mesa/examples
