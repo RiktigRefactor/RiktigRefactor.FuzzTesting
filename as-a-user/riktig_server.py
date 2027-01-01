@@ -72,17 +72,18 @@ class Server:
         return result["structuredContent"]["edits"]
 
 
+# Where a protocol line ends. `str.splitlines` also splits at form feeds, U+2028, and others.
+LINE_BREAK = re.compile(r"\r\n|\r|\n")
+
+
 def offset_in(text, position):
-    lines = text.splitlines(keepends=True)
-    return sum(map(len, lines[: position["line"] - 1])) + position["column"] - 1
+    line_starts = [0, *(found.end() for found in LINE_BREAK.finditer(text))]
+    return line_starts[position["line"] - 1] + position["column"] - 1
 
 
 def position_in(text, offset):
-    before = text[:offset]
-    return {
-        "line": before.count("\n") + 1,
-        "column": offset - (before.rfind("\n") + 1) + 1,
-    }
+    lines = LINE_BREAK.split(text[:offset])
+    return {"line": len(lines), "column": len(lines[-1]) + 1}
 
 
 def with_pattern(workspace, location, file):
@@ -94,7 +95,9 @@ def with_pattern(workspace, location, file):
     end = offset_in(text, location["end"])
     if start == end:
         end = re.compile(r"\w*").match(text, start).end()
-    return {**location, "selectionPattern": re.escape(text[start:end])}
+    # A pattern sees every line break as "\n".
+    selected = LINE_BREAK.sub("\n", text[start:end])
+    return {**location, "selectionPattern": re.escape(selected)}
 
 
 def moved_by(edits, text_before, text_after, position):
