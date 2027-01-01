@@ -8,13 +8,16 @@ A name or comment option that is null is for the caller to fill in with a fresh 
 """
 
 import ast
+import bisect
 import io
 import json
 import re
 import sys
 import tokenize
+import unicodedata
 import warnings
 from collections import Counter
+from functools import cached_property
 from pathlib import Path
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -44,11 +47,28 @@ class SourceFile:
     def end_of(self, node):
         return self.position(node.end_lineno, node.end_col_offset)
 
+    @cached_property
+    def keywords_and_names_of_definitions(self):
+        """Where each `def` and `class` keyword is, with the token after it."""
+        try:
+            tokens = list(tokenize.generate_tokens(io.StringIO(self.text).readline))
+        except (SyntaxError, tokenize.TokenError) as error:
+            print(f"Skipping the definitions of {self.path}: {error}", file=sys.stderr)
+            return []
+        return [(keyword.start, name) for keyword, name in zip(tokens, tokens[1:]) if keyword.string in ("def", "class")]
+
     def name_of_definition(self, definition):
-        line = self.lines[definition.lineno - 1].encode("utf-8")
-        keyword = b"class" if isinstance(definition, ast.ClassDef) else b"def"
-        after_keyword = line.index(keyword, definition.col_offset) + len(keyword)
-        return self.position(definition.lineno, line.index(definition.name.encode("utf-8"), after_keyword))
+        """The position of the name, which may be on a later line than the keyword, or None where it is not found."""
+        start = (definition.lineno, self.start_of(definition)["column"] - 1)
+        found = self.keywords_and_names_of_definitions
+        index = bisect.bisect_left([keyword_start for keyword_start, _ in found], start)
+        if index == len(found):
+            return None
+        name = found[index][1]
+        # ast has the name NFKC-normalized, which the source need not be.
+        if unicodedata.normalize("NFKC", name.string) != definition.name:
+            return None
+        return {"line": name.start[0], "column": name.start[1] + 1}
 
     def at_cursor(self, refactoring, position, options=None):
         return self.site(refactoring, position, position, options)
@@ -710,7 +730,8 @@ def main():
     warnings.simplefilter("ignore", SyntaxWarning)
     workspace, path_list = Path(sys.argv[1]), Path(sys.argv[2])
     sources = list(read_sources(workspace, path_list.read_text(encoding="utf-8").splitlines()))
-    unique = {json.dumps(site, sort_keys=True): site for site in find_sites(sources)}
+    places_found = (site for site in find_sites(sources) if site["location"]["start"])
+    unique = {json.dumps(site, sort_keys=True): site for site in places_found}
     json.dump(list(unique.values()), sys.stdout)
 
 

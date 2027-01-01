@@ -5,6 +5,24 @@ namespace RiktigRefactor.FuzzTesting.Tests;
 public class RefactoringSiteFinderTests
 {
     [Fact]
+    public async Task PutsTheCursorOnANameThatIsNotSpelledAsAstHasItOrIsOnTheNextLine()
+    {
+        using var workspace = new TemporaryDirectory();
+        var file = new PythonSourceFile("main.py", """
+            def ﬁ(): pass
+            @cache
+            async def \
+                later(): pass
+            """);
+        await File.WriteAllTextAsync(Path.Combine(workspace.Path, file.Path), file.Text, TestContext.Current.CancellationToken);
+
+        var sites = await new RefactoringSiteFinder("python").FindAsync(workspace.Path, [file], TestContext.Current.CancellationToken);
+
+        var places = sites.Where(site => site.Refactoring == "add-type-annotation").Select(site => $"{site.Location.Start.Line}:{site.Location.Start.Column}");
+        Assert.Equal(["1:5", "4:5"], places);
+    }
+
+    [Fact]
     public async Task ReordersOnlyNeighborsThatCanChangePlaces()
     {
         var orders = await FindOrdersAsync("def area(a, b, /, c, d=1, e=2, *rest, g, h=3, **others): pass");
