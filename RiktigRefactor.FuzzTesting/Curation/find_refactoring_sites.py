@@ -56,9 +56,6 @@ class SourceFile:
     def over(self, refactoring, node, options):
         return self.site(refactoring, self.start_of(node), self.end_of(node), options)
 
-    def name_of_alias(self, alias):
-        return self.position(alias.lineno, alias.col_offset)
-
     def site(self, refactoring, start, end, options):
         location = {"file": self.path, "start": start, "end": end}
         return {"refactoring": refactoring, "location": location, "options": options or {}}
@@ -360,21 +357,6 @@ def chain_exclusive_ifs_sites(source):
             are_ifs = isinstance(first, ast.If) and isinstance(second, ast.If)
             if are_ifs and compares_with_a_literal(first) and compares_with_a_literal(second):
                 yield source.at_cursor("chain-exclusive-ifs", source.start_of(first), {"allowCustomEquality": True})
-
-
-def remove_unused_import_sites(source):
-    """Names imported anywhere in the file, such as in a function or in `if TYPE_CHECKING:`, that nothing in the file reads."""
-    names_read = {node.id for node in ast.walk(source.tree) if isinstance(node, ast.Name)}
-    strings = {node.value for node in ast.walk(source.tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
-    for statement in ast.walk(source.tree):
-        if isinstance(statement, ast.ImportFrom) and statement.module == "__future__":
-            continue
-        if not isinstance(statement, (ast.Import, ast.ImportFrom)):
-            continue
-        for alias in statement.names:
-            bound = alias.asname or alias.name.split(".")[0]
-            if alias.name != "*" and bound not in names_read and bound not in strings:
-                yield source.at_cursor("remove-unused-import", source.name_of_alias(alias))
 
 
 def module_functions(source):
@@ -688,7 +670,6 @@ def find_sites(sources):
         yield from nested_condition_sites(source)
         yield from branch_end_sites(source)
         yield from chain_exclusive_ifs_sites(source)
-        yield from remove_unused_import_sites(source)
         yield from replace_duplicate_function_sites(source)
         yield from extract_object_from_arguments_sites(source)
         yield from reorder_parameters_sites(source)
